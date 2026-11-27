@@ -328,7 +328,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <span class="text-neutral-300 tracking-wider">RENDER PRESET</span>
                         <div class="flex flex-wrap gap-1.5">
-                            <button id="q-perf" class="px-2.5 py-1 rounded border text-[11px] tracking-wider cursor-pointer bg-neutral-900 border-neutral-600 text-neutral-300">FSR-STYLE // PERFORMANCE</button>
+                            <button id="q-perf" class="px-2.5 py-1 rounded border text-[11px] tracking-wider cursor-pointer bg-neutral-900 border-neutral-600 text-neutral-300">MAX FPS // CHROMEBOOK</button>
                             <button id="q-qual" class="px-2.5 py-1 rounded border text-[11px] tracking-wider cursor-pointer bg-red-950/90 border-red-500 text-red-100 font-bold">DLSS 4 // QUALITY</button>
                             <button id="q-ultra" class="px-2.5 py-1 rounded border text-[11px] tracking-wider cursor-pointer bg-neutral-900 border-neutral-600 text-neutral-300">DLSS 4 // ULTRA (4K SHADOWS)</button>
                         </div>
@@ -2428,6 +2428,43 @@
             `
         };
 
+        // Chromebook MAX-FPS output: one bilinear texture lookup and a tiny grade.
+        // This deliberately replaces multi-pass EASU/RCAS, SSAO, temporal, and bloom
+        // in Performance mode.  Quality/Ultra still use the full cinematic pipeline.
+        const FastPerfOutputShader = {
+            uniforms: {
+                tDiffuse: { value: null },
+                uNightVision: { value: 0.0 },
+                uPanic: { value: 0.0 },
+                uExposure: { value: 1.10 }
+            },
+            vertexShader: FullscreenVert,
+            fragmentShader: `
+                precision mediump float;
+                varying vec2 vUv;
+                uniform sampler2D tDiffuse;
+                uniform float uNightVision;
+                uniform float uPanic;
+                uniform float uExposure;
+                void main() {
+                    // Hardware bilinear filtering reconstructs the low-resolution scene.
+                    vec3 c = texture2D(tDiffuse, vUv).rgb * uExposure;
+                    // Cheap Reinhard tone map in place of the expensive AgX bodycam grade.
+                    c = c / (vec3(1.0) + max(c, vec3(0.0)));
+                    c = pow(max(c, vec3(0.0)), vec3(0.45454545));
+                    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+                    vec3 night = vec3(lum * 0.24, lum * 0.92, lum * 0.48);
+                    c = mix(c, night, clamp(uNightVision, 0.0, 1.0));
+                    vec2 q = (vUv - 0.5) * vec2(1.0, 1.12);
+                    float vignette = smoothstep(0.92, 0.22, dot(q, q));
+                    c *= mix(0.66, 1.0, vignette);
+                    float panicEdge = smoothstep(0.20, 0.82, length(q)) * clamp(uPanic, 0.0, 1.0);
+                    c = mix(c, c * vec3(1.12, 0.72, 0.72), panicEdge * 0.22);
+                    gl_FragColor = vec4(c, 1.0);
+                }
+            `
+        };
+
         const BodycamShader = {
             uniforms: {
                 tDiffuse:     { value: null },
@@ -3539,6 +3576,11 @@
                 // Timing & 3-Ray Multi-Bounce GI State
                 this.clock = new THREE.Clock();
                 this.fixedStep = 1 / 30;
+                this.perfRenderScale = 0.48;
+                this.perfScaleSampleTime = 0;
+                this.perfScaleSampleFrames = 0;
+                this.frameDelta = 1 / 60;
+                this.lastPerfGIRay = 0;
                 this.simAccumulator = 0;
                 this.simTime = 0;
                 this.renderStatePrev = null;
@@ -3633,6 +3675,7 @@
 
                     const envRT = pmrem.fromScene(envScene, 0.04);
                     this.scene.environment = envRT.texture;
+                    this.defaultEnvironment = envRT.texture;
                     pmrem.dispose();
                 } catch (e) {
                     console.warn('PMREM IBL skipped:', e);
@@ -3788,6 +3831,25 @@
                 });
                 this.rcasScene = new THREE.Scene();
                 this.rcasScene.add(new THREE.Mesh(quadGeo, this.rcasMat));
+
+                // Small, depth-tested LDR/HDR scene target used only by Chromebook MAX-FPS.
+                this.rtPerfScene = new THREE.WebGLRenderTarget(640, 360, {
+                    minFilter: THREE.LinearFilter,
+                    magFilter: THREE.LinearFilter,
+                    format: THREE.RGBAFormat,
+                    type: this.hdrType,
+                    depthBuffer: true,
+                    stencilBuffer: false
+                });
+                this.perfOutputMat = new THREE.ShaderMaterial({
+                    uniforms: THREE.UniformsUtils.clone(FastPerfOutputShader.uniforms),
+                    vertexShader: FastPerfOutputShader.vertexShader,
+                    fragmentShader: FastPerfOutputShader.fragmentShader,
+                    depthTest: false,
+                    depthWrite: false
+                });
+                this.perfOutputScene = new THREE.Scene();
+                this.perfOutputScene.add(new THREE.Mesh(quadGeo, this.perfOutputMat));
             }
 
             // =================================================================
@@ -4679,6 +4741,8 @@
                     bulbMat,
                     hdrColor,
                     shaftMat,
+                    group,
+                    shaft,
                     baseIntensity: intensity,
                     baseShaftOp: shaftOp,
                     type,
@@ -4731,24 +4795,33 @@
             updateWingLights(dt) {
                 const fx = this.wingFix, pool = this.wingPool;
                 if (!fx || !pool) return;
+                const perf = this.quality === 'PERFORMANCE';
+                const activePool = perf ? pool.slice(0, 2) : pool;
+                if (perf) {
+                    for (let i = 2; i < pool.length; i++) {
+                        pool[i].l.intensity = 0;
+                        pool[i].l.position.set(0, -50, 0);
+                        pool[i].fx = null;
+                    }
+                }
                 const pp = this.player.pos;
                 const near = fx.filter(f => !f.dead).map(f => [f, (f.pos.x - pp.x) ** 2 + (f.pos.z - pp.z) ** 2])
-                    .sort((a, b) => a[1] - b[1]).slice(0, pool.length).map(a => a[0]);
-                for (const s of pool) {                                  // lights leaving the nearest set fade out, then rebind
+                    .sort((a, b) => a[1] - b[1]).slice(0, activePool.length).map(a => a[0]);
+                for (const s of activePool) {
                     if (s.fx && !near.includes(s.fx)) {
                         s.l.intensity = Math.max(0, s.l.intensity - dt * 4);
                         if (s.l.intensity < 0.002) s.fx = null;
                     }
                 }
                 for (const f of near) {
-                    if (pool.some(s => s.fx === f)) continue;
-                    const s = pool.find(q => !q.fx);
+                    if (activePool.some(s => s.fx === f)) continue;
+                    const s = activePool.find(q => !q.fx);
                     if (s) { s.fx = f; s.l.position.copy(f.pos); s.l.color.copy(f.wingColor); }
                 }
-                for (const s of pool) {
+                for (const s of activePool) {
                     if (s.fx && near.includes(s.fx)) s.l.intensity += (s.fx.light.intensity - s.l.intensity) * Math.min(1, dt * 8);
                 }
-                for (const f of fx) f.halo.material.opacity = f.dead ? 0 : Math.min(1, f.light.intensity / f.baseIntensity) * 0.85;
+                for (const f of fx) f.halo.material.opacity = f.dead ? 0 : Math.min(1, f.light.intensity / f.baseIntensity) * (perf ? 0.0 : 0.85);
             }
 
             addBloodPuddle(wx, wz, r, puddleTex) {
@@ -6262,6 +6335,16 @@
             applyQualityPreset(preset) {
                 if (this.quality === 'PERFORMANCE' && this.renderStateCurr && this.restoreRenderState) this.restoreRenderState(this.renderStateCurr);
                 this.quality = preset;
+                const perfMode = preset === 'PERFORMANCE';
+                this.fixedStep = perfMode ? (1 / 24) : (1 / 30);
+                if (this.renderer) {
+                    this.renderer.shadowMap.enabled = !perfMode;
+                    this.renderer.shadowMap.autoUpdate = !perfMode;
+                }
+                if (this.scene) this.scene.environment = perfMode ? null : (this.defaultEnvironment || null);
+                if (this.dustPoints) this.dustPoints.visible = !perfMode;
+                if (this.flickerLights) this.flickerLights.forEach(f => { if (f.shaft) f.shaft.visible = !perfMode; });
+                if (this.wingFix) this.wingFix.forEach(f => { if (f.halo) f.halo.visible = !perfMode; });
                 this.simAccumulator = 0;
                 this.simTime = this.clock ? this.clock.elapsedTime : 0;
                 this.renderStatePrev = null;
@@ -6272,9 +6355,9 @@
                 let badge = 'DLSS4-RR';
 
                 if (preset === 'PERFORMANCE') {
-                    resScale = 0.75;
-                    shadowSize = 1024;
-                    badge = 'EASU+RCAS';
+                    resScale = this.perfRenderScale || 0.48;
+                    shadowSize = 512;
+                    badge = 'MAX FPS';
                 } else if (preset === 'ULTRA') {
                     resScale = Math.min(Math.max(dpr, 1.25), 1.5);
                     shadowSize = 4096;
@@ -6323,18 +6406,15 @@
                 const w = Math.max(320, window.innerWidth);
                 const h = Math.max(240, window.innerHeight);
                 const perf = this.quality === 'PERFORMANCE';
-                const dpr = window.devicePixelRatio || 1;
-                const outputRatio = perf ? Math.min(dpr, 1.5) : 1.0;
-                const renderRatio = perf ? outputRatio * 0.75 : (this.resScale || 1.0);
-                const rw = Math.max(perf ? 240 : 320, Math.floor(w * renderRatio));
-                const rh = Math.max(perf ? 180 : 240, Math.floor(h * renderRatio));
-                const outW = Math.max(320, Math.floor(w * outputRatio));
-                const outH = Math.max(240, Math.floor(h * outputRatio));
+                const renderRatio = perf ? (this.perfRenderScale || 0.48) : (this.resScale || 1.0);
+                const rw = Math.max(perf ? 180 : 320, Math.floor(w * renderRatio));
+                const rh = Math.max(perf ? 120 : 240, Math.floor(h * renderRatio));
+                const outW = Math.max(320, w);
+                const outH = Math.max(240, h);
 
-                // In Performance the scene is 75% of the final canvas buffer. The
-                // EASU-style pass reconstructs to the complete drawing-buffer size.
-                // Quality/Ultra keep their prior render scale and direct output path.
-                this.renderer.setPixelRatio(perf ? outputRatio : 1);
+                // Canvas output stays at CSS resolution; Performance dynamically reduces
+                // only the 3D scene target and performs a single hardware-bilinear upscale.
+                this.renderer.setPixelRatio(1);
                 this.renderer.setSize(w, h, false);
                 this.camera.aspect = w / h;
                 this.camera.updateProjectionMatrix();
@@ -6344,8 +6424,9 @@
                 this.rtHistoryB.setSize(rw, rh);
                 this.rtBodycamLow.setSize(rw, rh);
                 this.rtFSRFull.setSize(outW, outH);
-                const bw = Math.max(120, rw >> 1);
-                const bh = Math.max(90, rh >> 1);
+                if (this.rtPerfScene) this.rtPerfScene.setSize(rw, rh);
+                const bw = Math.max(90, rw >> 1);
+                const bh = Math.max(60, rh >> 1);
                 this.rtBloomA.setSize(bw, bh);
                 this.rtBloomB.setSize(bw, bh);
                 this.rtSSAOA.setSize(bw, bh);
@@ -6355,7 +6436,6 @@
                 this.ssaoMat.uniforms.uAspect.value = this.camera.aspect;
                 this.ssaoMat.uniforms.uTanHalfFov.value = Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5));
                 this.ssaoBlurMat.uniforms.uRes.value.set(bw, bh);
-
                 this.tempMat.uniforms.uRes.value.set(rw, rh);
                 this.bloomExtMat.uniforms.uRes.value.set(bw, bh);
                 this.bloomBlurMat.uniforms.uRes.value.set(bw, bh);
@@ -7051,8 +7131,9 @@
                 this.flashSpill.position.copy(origin);
                 this.flashCore.intensity = 6.2 * torchFactor;
                 this.flashSpill.intensity = 0.48 * torchFactor;
-                this.volCone.visible = torchFactor > 0.05;
-                this.volConeMat.uniforms.uIntensity.value = 0.028 * torchFactor;
+                const perfMode = this.quality === 'PERFORMANCE';
+                this.volCone.visible = !perfMode && torchFactor > 0.05;
+                this.volConeMat.uniforms.uIntensity.value = perfMode ? 0.0 : 0.028 * torchFactor;
                 this.torchLensMat.color.setRGB(2.6 * torchFactor + 0.06, 2.3 * torchFactor + 0.06, 1.85 * torchFactor + 0.06);
 
                 // Active IR Illuminator
@@ -7061,7 +7142,7 @@
                 this.irLight.intensity = p.nightVision ? 2.4 : 0.0;
 
                 // Subtle Color-Aware Dual-Bounce Raycasted Flashlight GI (keeps shadows pitch-black!)
-                if (torchFactor > 0.05 && this.worldMeshesForRay.length > 0) {
+                if (!perfMode && torchFactor > 0.05 && this.worldMeshesForRay.length > 0) {
                     this.raycaster.set(origin, forward);
                     this.raycaster.far = 16;
                     const hits = this.raycaster.intersectObjects(this.worldMeshesForRay, false);
@@ -7627,7 +7708,7 @@
                 }
 
                 // Smooth FPS Counter
-                this.fpsSmooth = this.fpsSmooth * 0.92 + (1 / Math.max(0.001, dt)) * 0.08;
+                this.fpsSmooth = this.fpsSmooth * 0.92 + (1 / Math.max(0.001, this.frameDelta || dt)) * 0.08;
                 this.fpsTimer += dt;
                 if (this.fpsTimer >= 0.25) {
                     this.fpsTimer = 0;
@@ -7639,6 +7720,24 @@
             // MULTI-PASS DLSS 4 RENDERING PIPELINE
             // =================================================================
             renderPipeline(dt, t) {
+                if (this.quality === 'PERFORMANCE') {
+                    // MAX-FPS path: no shadow maps, SSAO, temporal history, bloom,
+                    // multi-tap FSR, chromatic blur or full-screen motion-smear passes.
+                    // The scene is rendered small once, then enlarged with one bilinear sample.
+                    this.renderer.setRenderTarget(this.rtPerfScene);
+                    this.renderer.render(this.scene, this.camera);
+
+                    const uniforms = this.perfOutputMat.uniforms;
+                    uniforms.tDiffuse.value = this.rtPerfScene.texture;
+                    const nv = this.player && this.player.nightVision ? 1.0 : 0.0;
+                    uniforms.uNightVision.value += (nv - uniforms.uNightVision.value) * Math.min(1, 9 * dt);
+                    uniforms.uPanic.value = this.player ? this.player.panic : 0.0;
+                    uniforms.uExposure.value = 1.10;
+                    this.renderer.setRenderTarget(null);
+                    this.renderer.render(this.perfOutputScene, this.postCamera);
+                    return;
+                }
+
                 // Smooth Night Vision Transition & Glitch Decay
                 const targetNV = this.player.nightVision ? 1.0 : 0.0;
                 this.postMat.uniforms.uNightVision.value += (targetNV - this.postMat.uniforms.uNightVision.value) * Math.min(1, 9 * dt);
@@ -7908,16 +8007,36 @@
 
             animate() {
                 requestAnimationFrame(() => this.animate());
-                const dt = Math.min(0.05, this.clock.getDelta());
+                const rawDt = Math.max(0.001, this.clock.getDelta());
+                const dt = Math.min(0.05, rawDt);
+                this.frameDelta = rawDt;
                 const t = this.clock.elapsedTime;
 
                 if (this.quality === 'PERFORMANCE') {
+                    // Dynamic resolution: bias toward 30 FPS, lower scale quickly when
+                    // the Chromebook falls behind, and recover only in small increments.
+                    this.perfScaleSampleTime += Math.min(rawDt, 0.25);
+                    this.perfScaleSampleFrames++;
+                    if (this.perfScaleSampleTime >= 1.5) {
+                        const measuredFps = this.perfScaleSampleFrames / this.perfScaleSampleTime;
+                        let nextScale = this.perfRenderScale || 0.48;
+                        if (measuredFps < 25.0) nextScale = Math.max(0.32, nextScale - 0.05);
+                        else if (measuredFps > 34.0) nextScale = Math.min(0.52, nextScale + 0.02);
+                        if (Math.abs(nextScale - this.perfRenderScale) >= 0.009) {
+                            this.perfRenderScale = nextScale;
+                            this.onResize();
+                            if (this.ui.dlssBadge) this.ui.dlssBadge.textContent = `MAX FPS ${Math.round(nextScale * 100)}%`;
+                        }
+                        this.perfScaleSampleTime = 0;
+                        this.perfScaleSampleFrames = 0;
+                    }
+
                     // Restore the last authoritative simulation state before stepping;
                     // interpolation is a render-only view and never feeds back into physics.
                     if (!this.renderStateCurr) this.renderStateCurr = this.captureRenderState();
                     this.simAccumulator = Math.min(this.simAccumulator + dt, this.fixedStep * 5);
                     let steps = 0;
-                    while (this.simAccumulator >= this.fixedStep && steps < 5) {
+                    while (this.simAccumulator >= this.fixedStep && steps < 3) {
                         this.restoreRenderState(this.renderStateCurr);
                         this.renderStatePrev = this.renderStateCurr;
                         this.simTime += this.fixedStep;
