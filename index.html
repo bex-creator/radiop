@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>AXON TAPE 04 // ST. JUDE SUB-LEVEL</title>
+    <title>AXON TAPE 04 // ST. JUDE SUB-LEVEL — DARK MIST PERFORMANCE</title>
     <!-- Tailwind CSS for authentic Axon bodycam telemetry overlays -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Three.js r128 -->
@@ -3669,6 +3669,13 @@
                 this.scene = new THREE.Scene();
                 this.scene.background = new THREE.Color(0x000000);
                 this.scene.fog = new THREE.FogExp2(0x0a1113, 0.054);
+                // Keep the cinematic fog profile so other presets can restore it exactly.
+                this.defaultFogColor = this.scene.fog.color.clone();
+                this.defaultFogDensity = this.scene.fog.density;
+                // Performance-only distance haze: fades the edge of the streamed/cull
+                // radius into near-black instead of showing geometry popping in.
+                this.performanceFogColor = new THREE.Color(0x030608);
+                this.performanceFogDensity = 0.085;
 
                 // Ultra-Dark Subterranean Specular Reflection Probe (IBL):
                 // Keeps unlit rooms pitch-black while giving wet puddles, blood & chrome crisp glints!
@@ -6513,6 +6520,13 @@
                 if (this.quality === 'PERFORMANCE' && this.renderStateCurr && this.restoreRenderState) this.restoreRenderState(this.renderStateCurr);
                 this.quality = preset;
                 const perfMode = preset === 'PERFORMANCE';
+                // A dark exponential mist conceals distant map sections before their
+                // Performance-mode visibility/culling boundary. Fog is a built-in
+                // material calculation, so it avoids adding another full-screen pass.
+                if (this.scene && this.scene.fog) {
+                    this.scene.fog.color.copy(perfMode ? this.performanceFogColor : this.defaultFogColor);
+                    this.scene.fog.density = perfMode ? this.performanceFogDensity : this.defaultFogDensity;
+                }
                 if (this.camera) {
                     if (this.defaultCameraFar === undefined) this.defaultCameraFar = this.camera.far;
                     this.camera.far = perfMode ? Math.min(this.defaultCameraFar, 42) : this.defaultCameraFar;
