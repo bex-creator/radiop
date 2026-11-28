@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>AXON TAPE 04 // ST. JUDE SUB-LEVEL — DARK MIST PERFORMANCE</title>
+    <title>AXON TAPE 04 // ST. JUDE SUB-LEVEL</title>
     <!-- Tailwind CSS for authentic Axon bodycam telemetry overlays -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Three.js r128 -->
@@ -251,7 +251,7 @@
                     </div>
                 </div>
                 <div class="hidden md:block text-[10px] text-neutral-400/75 tracking-wider">
-                    [WASD] MOVE • [SHIFT] SPRINT • [C] CROUCH • [Q/E] LEAN • [F] TORCH • [N] IR NIGHTSHOT • [LMB/E] USE • [B] BOARD • [P] PAUSE
+                    [WASD] MOVE • [SHIFT] SPRINT • [C] CROUCH • [Q/E] LEAN • [F] TORCH • [N] IR NIGHTSHOT • [LMB/E] USE • [B] BOARD DOOR • [P] PAUSE
                 </div>
             </div>
         </div>
@@ -275,7 +275,6 @@
                     <button id="t-ir" class="px-2.5 py-2 rounded bg-neutral-900/85 border border-neutral-400/60 text-[11px] text-neutral-100">IR</button>
                     <button id="t-crouch" class="px-2.5 py-2 rounded bg-neutral-900/85 border border-neutral-500 text-[11px] text-neutral-200">CRCH</button>
                     <button id="t-run" class="px-2.5 py-2 rounded bg-neutral-900/85 border border-neutral-500 text-[11px] text-neutral-200">RUN</button>
-                    <button id="t-board" class="px-2.5 py-2 rounded bg-amber-950/90 border border-amber-600/70 text-[11px] text-amber-100">BOARD</button>
                 </div>
             </div>
         </div>
@@ -287,7 +286,7 @@
             <div class="max-w-2xl w-full bg-neutral-950/95 border border-neutral-800 rounded-lg p-6 sm:p-8 shadow-[0_0_110px_rgba(120,0,0,0.38)] space-y-5 my-auto">
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-neutral-800 text-[11px] tracking-widest text-neutral-400">
                     <span class="text-red-500 font-bold">● EVIDENCE FILE #09-441 // CLASSIFIED</span>
-                    <span class="text-emerald-400/90 font-semibold">EASU-STYLE + RCAS + SSAO + AgX</span>
+                    <span class="text-emerald-400/90 font-semibold">DLSS 4 + SSAO + AgX PIPELINE</span>
                 </div>
 
                 <div class="px-4 py-2.5 rounded bg-red-950/55 border border-red-700/70 text-center space-y-1">
@@ -319,16 +318,16 @@
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-4">
-                        <label for="sharp-slider" class="text-neutral-300 tracking-wider">RCAS SHARPNESS</label>
+                        <label for="sharp-slider" class="text-neutral-300 tracking-wider">DLSS 4 RCAS SHARPNESS</label>
                         <div class="flex items-center gap-3">
                             <input id="sharp-slider" type="range" min="0.0" max="1.5" step="0.05" value="0.85" class="w-32 sm:w-40">
                             <span id="sharp-val" class="text-emerald-400 font-bold w-8 text-right">0.85</span>
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                        <span class="text-neutral-300 tracking-wider">RENDER PRESET</span>
+                        <span class="text-neutral-300 tracking-wider">DLSS 4 PRESET</span>
                         <div class="flex flex-wrap gap-1.5">
-                            <button id="q-perf" class="px-2.5 py-1 rounded border text-[11px] tracking-wider cursor-pointer bg-neutral-900 border-neutral-600 text-neutral-300">ULTRA LOW // CHROMEBOOK</button>
+                            <button id="q-perf" class="px-2.5 py-1 rounded border text-[11px] tracking-wider cursor-pointer bg-neutral-900 border-neutral-600 text-neutral-300">DLSS 4 // PERFORMANCE</button>
                             <button id="q-qual" class="px-2.5 py-1 rounded border text-[11px] tracking-wider cursor-pointer bg-red-950/90 border-red-500 text-red-100 font-bold">DLSS 4 // QUALITY</button>
                             <button id="q-ultra" class="px-2.5 py-1 rounded border text-[11px] tracking-wider cursor-pointer bg-neutral-900 border-neutral-600 text-neutral-300">DLSS 4 // ULTRA (4K SHADOWS)</button>
                         </div>
@@ -341,7 +340,6 @@
                         <div><span class="text-neutral-200">[F]</span> Flashlight</div>
                         <div><span class="text-neutral-200">[N]</span> IR Nightshot</div>
                         <div><span class="text-neutral-200">[LMB / E]</span> Interact / Hide</div>
-                        <div><span class="text-neutral-200">[B]</span> Board / Unboard Doors</div>
                         <div class="col-span-2"><span class="text-neutral-200">[SPACE]</span> Hold Breath Inside Locker</div>
                     </div>
                 </div>
@@ -377,7 +375,7 @@
                         </div>
                     </div>
                     <div class="pt-2 border-t border-neutral-800 space-y-1.5">
-                        <span class="text-neutral-400 text-[10px] tracking-widest">RENDER PRESET</span>
+                        <span class="text-neutral-400 text-[10px] tracking-widest">DLSS 4 PRESET</span>
                         <div class="grid grid-cols-3 gap-1.5">
                             <button id="pq-perf" class="px-2 py-1 rounded border text-[10px] tracking-wider cursor-pointer bg-neutral-900 border-neutral-600 text-neutral-300">PERF</button>
                             <button id="pq-qual" class="px-2 py-1 rounded border text-[10px] tracking-wider cursor-pointer bg-red-950/90 border-red-500 text-red-100 font-bold">QUALITY</button>
@@ -544,7 +542,7 @@
             "#######################"  // 21
         ];
 
-        const EXTRA_WAYPOINTS = [], BREAKER_SPOTS = [], SPECIAL_ZONES = [];
+        const EXTRA_WAYPOINTS = [], BREAKER_SPOTS = [], ZONE_ROOMS = [];
         const MAP_ROWS = (() => {
             // Random layout every load: BSP rooms of mixed sizes, minimum-spanning corridors plus loops, doors, pillars.
             // Open the page with ?seed=123 to replay a layout.
@@ -611,40 +609,6 @@
             const near = (py, skip) => { let m = null; for (const r of east) if (r !== skip && (!m || dist(r, { cx: 22, cy: py }) < dist(m, { cx: 22, cy: py }))) m = r; return m; };
             const e1 = near(6, null), e2 = near(12, e1);
             [[6, e1], [12, e2]].forEach(([row, r]) => { g[row][22] = '.'; link({ cx: 22, cy: row }, r, true); });
-            // Two authored side wings are carved into the generated expansion so every run
-            // contains memorable spaces beyond the standard hospital corridors.
-            const carveSpecialWing = (cfg) => {
-                const { x, y, w, h, name, type } = cfg;
-                const cx = x + Math.floor(w / 2), cy = y + Math.floor(h / 2);
-                const entryX = x;
-                let target = null, best = Infinity;
-                for (let yy = 1; yy < H - 1; yy++) for (let xx = 1; xx < W - 1; xx++) {
-                    if (g[yy][xx] !== '.' || (xx >= x - 1 && xx <= x + w && yy >= y - 1 && yy <= y + h)) continue;
-                    const d = Math.abs(xx - (x - 1)) + Math.abs(yy - cy);
-                    if (d < best) { best = d; target = { x: xx, y: yy }; }
-                }
-                // Frame the wing with solid perimeter cells and leave one reinforced doorway.
-                for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
-                    const edge = xx === x || xx === x + w - 1 || yy === y || yy === y + h - 1;
-                    g[yy][xx] = edge ? ((g[yy][xx] === '.' || g[yy][xx] === 'D') ? g[yy][xx] : '#') : '.';
-                    inRoom[yy][xx] = !edge;
-                }
-                g[cy][entryX] = 'D';
-                // Join the doorway to the nearest pre-existing walkable cell with a short L-shaped hall.
-                let hx = x - 1, hy = cy;
-                g[hy][hx] = '.';
-                if (target) {
-                    while (hx !== target.x) { hx += Math.sign(target.x - hx); if (g[hy][hx] === '#') g[hy][hx] = '.'; }
-                    while (hy !== target.y) { hy += Math.sign(target.y - hy); if (g[hy][hx] === '#') g[hy][hx] = '.'; }
-                }
-                const room = { x: x + 1, y: y + 1, w: w - 2, h: h - 2, cx, cy };
-                rooms.push(room);
-                EXTRA_WAYPOINTS.push([cx, cy]);
-                SPECIAL_ZONES.push({ name, type, cx, cy, minX: x + 1, maxX: x + w - 2, minZ: y + 1, maxZ: y + h - 2 });
-            };
-            carveSpecialWing({ x: 30, y: 3, w: 14, h: 12, name: 'FLOOD CONTROL PUMP STATION', type: 'PUMP' });
-            carveSpecialWing({ x: 29, y: 28, w: 15, h: 14, name: 'SEALED RECORDS ARCHIVE', type: 'ARCHIVE' });
-
             // Doors only where a straight 1-wide corridor meets a room
             const D = [[0, -1], [0, 1], [-1, 0], [1, 0]];
             for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
@@ -669,6 +633,7 @@
                 const [x, y, rot] = ok[Math.floor(rnd() * ok.length)] || [r.cx, r.cy, 0];
                 BREAKER_SPOTS.push({ gx: x, gz: y, rot, name: 'ANNEX ' + String.fromCharCode(65 + i) + '-' + (10 + Math.floor(rnd() * 80)) });
             });
+            ['FLOODED', 'BOILER', 'CHAPEL'].forEach((th, k) => rooms.slice().sort(() => rnd() - 0.5).filter(r => r.w >= 5 && r.h >= 5 && !ZONE_ROOMS.some(q => q.x === r.x && q.y === r.y)).slice(0, 3).forEach(r => ZONE_ROOMS.push({ x: r.x, y: r.y, w: r.w, h: r.h, theme: th })));
             EXTRA_WAYPOINTS.push(...rooms.map(r => [r.cx, r.cy]));
             EXTRA_WAYPOINTS.sort((p, q) => Math.hypot(p[0] - 10, p[1] - 19) - Math.hypot(q[0] - 10, q[1] - 19));
             return g.map(r => r.join(''));
@@ -702,9 +667,7 @@
 
         function getZoneName(wx, wz) {
             const { gx, gz } = worldToGrid(wx, wz);
-            const special = SPECIAL_ZONES.find(z => gx >= z.minX && gx <= z.maxX && gz >= z.minZ && gz <= z.maxZ);
-            if (special) return special.name;
-            if (gz >= 18 && gx < 23) return 'FREIGHT ELEVATOR LOBBY';
+            if (gz >= 18) return 'FREIGHT ELEVATOR LOBBY';
             if (gz <= 4 && gx <= 5) return 'AUTOPSY THEATER';
             if (gz <= 4 && gx >= 7 && gx <= 13) return 'COLD STORAGE VAULTS';
             if (gz <= 4 && gx >= 15) return 'THE SLAUGHTER ROOM';
@@ -2001,12 +1964,8 @@
             uniforms: {
                 tCurrent: { value: null },
                 tHistory: { value: null },
-                tDepth:   { value: null },
                 uRes:     { value: new THREE.Vector2(1280, 720) },
-                uBlend:   { value: 0.0 },
-                uReproject: { value: 0.0 },
-                uInvViewProjection: { value: new THREE.Matrix4() },
-                uPrevViewProjection: { value: new THREE.Matrix4() }
+                uBlend:   { value: 0.72 }
             },
             vertexShader: FullscreenVert,
             fragmentShader: `
@@ -2014,12 +1973,8 @@
                 varying vec2 vUv;
                 uniform sampler2D tCurrent;
                 uniform sampler2D tHistory;
-                uniform sampler2D tDepth;
                 uniform vec2 uRes;
                 uniform float uBlend;
-                uniform float uReproject;
-                uniform mat4 uInvViewProjection;
-                uniform mat4 uPrevViewProjection;
 
                 // Reversible Reinhard luminance compression for stable HDR specular AA
                 vec3 compressHDR(vec3 c) {
@@ -2055,39 +2010,11 @@
                     vec3 cMin = mean - sigma * 1.15;
                     vec3 cMax = mean + sigma * 1.15;
 
-                    vec2 historyUV = vUv;
-                    float historyWeight = uBlend;
-
-                    // Camera-depth reprojection: move static-scene history into the
-                    // current camera view. This is deliberately not advertised as
-                    // optical-flow frame generation; moving objects are protected by
-                    // the neighbourhood clamp below and a conservative blend weight.
-                    if (uReproject > 0.5) {
-                        float depth = texture2D(tDepth, vUv).x;
-                        vec4 clipNow = vec4(vUv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
-                        vec4 worldPos = uInvViewProjection * clipNow;
-                        if (abs(worldPos.w) > 0.00001) {
-                            worldPos /= worldPos.w;
-                            vec4 oldClip = uPrevViewProjection * worldPos;
-                            if (oldClip.w > 0.00001) {
-                                vec2 oldNdc = oldClip.xy / oldClip.w;
-                                historyUV = oldNdc * 0.5 + 0.5;
-                                float inside = step(0.0, historyUV.x) * step(historyUV.x, 1.0)
-                                             * step(0.0, historyUV.y) * step(historyUV.y, 1.0);
-                                historyWeight *= inside;
-                            } else {
-                                historyWeight = 0.0;
-                            }
-                        } else {
-                            historyWeight = 0.0;
-                        }
-                    }
-
                     vec3 curC = compressHDR(cur);
-                    vec3 histC = compressHDR(texture2D(tHistory, clamp(historyUV, 0.001, 0.999)).rgb);
+                    vec3 histC = compressHDR(texture2D(tHistory, vUv).rgb);
                     histC = clamp(histC, cMin, cMax);
 
-                    vec3 recon = expandHDR(mix(curC, histC, historyWeight));
+                    vec3 recon = expandHDR(mix(curC, histC, uBlend));
                     gl_FragColor = vec4(recon, 1.0);
                 }
             `
@@ -2293,177 +2220,6 @@
                     }
                     float outAO = sum / max(0.0001, wSum);
                     gl_FragColor = vec4(outAO, outAO, outAO, 1.0);
-                }
-            `
-        };
-
-
-        // ---------------------------------------------------------------------
-        // Performance-only spatial upscale: EASU-style edge-directed 12-tap
-        // reconstruction followed by a lightweight RCAS-style contrast pass.
-        // These are original GLSL implementations inspired by the published
-        // EASU/RCAS techniques, not a verbatim AMD SDK port.
-        // ---------------------------------------------------------------------
-        const FSRStyleUpscaleShader = {
-            uniforms: {
-                tDiffuse: { value: null },
-                uInputSize: { value: new THREE.Vector2(960, 540) }
-            },
-            vertexShader: FullscreenVert,
-            fragmentShader: `
-                precision highp float;
-                varying vec2 vUv;
-                uniform sampler2D tDiffuse;
-                uniform vec2 uInputSize;
-
-                float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
-
-                // Catmull-Rom reconstruction kernel with a compact two-pixel support.
-                float cubicWeight(float x) {
-                    x = abs(x);
-                    if (x < 1.0) return 1.5*x*x*x - 2.5*x*x + 1.0;
-                    if (x < 2.0) return -0.5*x*x*x + 2.5*x*x - 4.0*x + 2.0;
-                    return 0.0;
-                }
-
-                vec3 readSource(vec2 pixel) {
-                    vec2 uv = (pixel + 0.5) / uInputSize;
-                    vec2 halfTexel = 0.5 / uInputSize;
-                    return texture2D(tDiffuse, clamp(uv, halfTexel, 1.0 - halfTexel)).rgb;
-                }
-
-                void addTap(inout vec3 accum, inout float weightSum,
-                            vec2 basePixel, vec2 fracPixel, vec2 offset,
-                            vec2 edgeNormal, vec2 edgeTangent) {
-                    vec2 d = offset - fracPixel;
-                    // Narrow the kernel across the edge and lengthen it along the edge.
-                    float across = dot(d, edgeNormal) * 1.22;
-                    float along  = dot(d, edgeTangent) * 0.92;
-                    float w = cubicWeight(across) * cubicWeight(along);
-                    accum += readSource(basePixel + offset) * w;
-                    weightSum += w;
-                }
-
-                void main() {
-                    vec2 sourcePos = vUv * uInputSize - 0.5;
-                    vec2 basePixel = floor(sourcePos);
-                    vec2 fracPixel = sourcePos - basePixel;
-
-                    // Estimate the local edge normal from a four-sample luminance gradient.
-                    float l = luma(readSource(basePixel + vec2(-1.0, 0.0)));
-                    float r = luma(readSource(basePixel + vec2( 1.0, 0.0)));
-                    float u = luma(readSource(basePixel + vec2( 0.0,-1.0)));
-                    float d = luma(readSource(basePixel + vec2( 0.0, 1.0)));
-                    vec2 grad = vec2(r - l, d - u);
-                    float gradLen = length(grad);
-                    vec2 edgeNormal = gradLen > 0.00015 ? grad / gradLen : vec2(0.70710678, 0.70710678);
-                    vec2 edgeTangent = vec2(-edgeNormal.y, edgeNormal.x);
-
-                    // Twelve directional taps around the source footprint.
-                    vec3 accum = vec3(0.0);
-                    float weightSum = 0.0;
-                    addTap(accum, weightSum, basePixel, fracPixel, vec2(-1.0,-1.0), edgeNormal, edgeTangent);
-                    addTap(accum, weightSum, basePixel, fracPixel, vec2( 0.0,-1.0), edgeNormal, edgeTangent);
-                    addTap(accum, weightSum, basePixel, fracPixel, vec2( 1.0,-1.0), edgeNormal, edgeTangent);
-                    addTap(accum, weightSum, basePixel, fracPixel, vec2(-1.0, 0.0), edgeNormal, edgeTangent);
-                    addTap(accum, weightSum, basePixel, fracPixel, vec2( 0.0, 0.0), edgeNormal, edgeTangent);
-                    addTap(accum, weightSum, basePixel, fracPixel, vec2( 1.0, 0.0), edgeNormal, edgeTangent);
-                    addTap(accum, weightSum, basePixel, fracPixel, vec2( 2.0, 0.0), edgeNormal, edgeTangent);
-                    addTap(accum, weightSum, basePixel, fracPixel, vec2(-1.0, 1.0), edgeNormal, edgeTangent);
-                    addTap(accum, weightSum, basePixel, fracPixel, vec2( 0.0, 1.0), edgeNormal, edgeTangent);
-                    addTap(accum, weightSum, basePixel, fracPixel, vec2( 1.0, 1.0), edgeNormal, edgeTangent);
-                    addTap(accum, weightSum, basePixel, fracPixel, vec2( 2.0, 1.0), edgeNormal, edgeTangent);
-                    addTap(accum, weightSum, basePixel, fracPixel, vec2( 0.0, 2.0), edgeNormal, edgeTangent);
-
-                    vec3 reconstructed = accum / max(abs(weightSum), 0.0001);
-                    // Dering against the nearest 2x2 footprint.
-                    vec3 c00 = readSource(basePixel);
-                    vec3 c10 = readSource(basePixel + vec2(1.0, 0.0));
-                    vec3 c01 = readSource(basePixel + vec2(0.0, 1.0));
-                    vec3 c11 = readSource(basePixel + vec2(1.0, 1.0));
-                    vec3 lo = min(min(c00, c10), min(c01, c11));
-                    vec3 hi = max(max(c00, c10), max(c01, c11));
-                    reconstructed = clamp(reconstructed, lo - 0.025, hi + 0.025);
-                    gl_FragColor = vec4(max(reconstructed, vec3(0.0)), 1.0);
-                }
-            `
-        };
-
-        const FSRStyleRCASShader = {
-            uniforms: {
-                tDiffuse: { value: null },
-                uInvSize: { value: new THREE.Vector2(1/1280, 1/720) },
-                uStrength: { value: 0.38 }
-            },
-            vertexShader: FullscreenVert,
-            fragmentShader: `
-                precision highp float;
-                varying vec2 vUv;
-                uniform sampler2D tDiffuse;
-                uniform vec2 uInvSize;
-                uniform float uStrength;
-                vec3 sampleAt(vec2 p) { return texture2D(tDiffuse, clamp(p, 0.001, 0.999)).rgb; }
-                void main() {
-                    vec2 px = uInvSize;
-                    vec3 e = sampleAt(vUv);
-                    vec3 n = sampleAt(vUv + vec2(0.0, -px.y));
-                    vec3 s = sampleAt(vUv + vec2(0.0,  px.y));
-                    vec3 w = sampleAt(vUv + vec2(-px.x, 0.0));
-                    vec3 r = sampleAt(vUv + vec2( px.x, 0.0));
-                    vec3 nw = sampleAt(vUv + vec2(-px.x, -px.y));
-                    vec3 ne = sampleAt(vUv + vec2( px.x, -px.y));
-                    vec3 sw = sampleAt(vUv + vec2(-px.x,  px.y));
-                    vec3 se = sampleAt(vUv + vec2( px.x,  px.y));
-                    vec3 lo = min(e, min(min(n,s), min(w,r)));
-                    vec3 hi = max(e, max(max(n,s), max(w,r)));
-                    lo = min(lo, min(min(nw,ne), min(sw,se)));
-                    hi = max(hi, max(max(nw,ne), max(sw,se)));
-                    vec3 amp = clamp(min(lo, vec3(1.0) - hi) / max(hi, vec3(0.0001)), 0.0, 1.0);
-                    amp = inversesqrt(max(amp, vec3(0.015)));
-                    vec3 lobe = max(vec3(-0.20), -1.0 / (amp * 8.0));
-                    vec3 crossSum = n + s + w + r;
-                    vec3 sharp = clamp((e + lobe * crossSum) / max(vec3(0.20), vec3(1.0) + 4.0 * lobe), lo, hi);
-                    gl_FragColor = vec4(mix(e, sharp, clamp(uStrength, 0.0, 0.75)), 1.0);
-                }
-            `
-        };
-
-        // Chromebook MAX-FPS output: one bilinear texture lookup and a tiny grade.
-        // This deliberately replaces multi-pass EASU/RCAS, SSAO, temporal, and bloom
-        // in Performance mode.  Quality/Ultra still use the full cinematic pipeline.
-        const FastPerfOutputShader = {
-            uniforms: {
-                tDiffuse: { value: null },
-                uNightVision: { value: 0.0 },
-                uPanic: { value: 0.0 },
-                uExposure: { value: 0.82 }
-            },
-            vertexShader: FullscreenVert,
-            fragmentShader: `
-                precision mediump float;
-                varying vec2 vUv;
-                uniform sampler2D tDiffuse;
-                uniform float uNightVision;
-                uniform float uPanic;
-                uniform float uExposure;
-                void main() {
-                    // Hardware bilinear filtering reconstructs the low-resolution scene.
-                    vec3 c = texture2D(tDiffuse, vUv).rgb * uExposure;
-                    // Cheap Reinhard tone map in place of the expensive AgX bodycam grade.
-                    c = c / (vec3(1.0) + max(c, vec3(0.0)));
-                    c = pow(max(c, vec3(0.0)), vec3(0.45454545));
-                    // Low-key contrast curve: suppress lifted shadows without crushing
-                    // the flashlight hotspot and nearby illuminated detail.
-                    c = pow(max(c, vec3(0.0)), vec3(1.16));
-                    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-                    vec3 night = vec3(lum * 0.24, lum * 0.92, lum * 0.48);
-                    c = mix(c, night, clamp(uNightVision, 0.0, 1.0));
-                    vec2 q = (vUv - 0.5) * vec2(1.0, 1.12);
-                    float vignette = smoothstep(0.92, 0.22, dot(q, q));
-                    c *= mix(0.66, 1.0, vignette);
-                    float panicEdge = smoothstep(0.20, 0.82, length(q)) * clamp(uPanic, 0.0, 1.0);
-                    c = mix(c, c * vec3(1.12, 0.72, 0.72), panicEdge * 0.22);
-                    gl_FragColor = vec4(c, 1.0);
                 }
             `
         };
@@ -3402,7 +3158,7 @@
                 this.audio = new SpatialHorrorAudio();
                 this.state = 'INTRO'; // INTRO, PLAYING, PAUSED, DEATH_SEQ, GAMEOVER, VICTORY
                 this.isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-                this.quality = !this.isTouch ? 'ULTRA' : 'QUALITY';
+                this.quality = /CrOS/.test(navigator.userAgent) ? 'PERFORMANCE' : 'QUALITY';
                 this.sharpness = 0.85;
                 this.mouseSens = 1.0;
 
@@ -3481,8 +3237,6 @@
                     nightVision: false,
                     battery: 100,
                     bobTimer: 0,
-                    walkBlend: 0,
-                    sprintBlend: 0,
                     stepAccum: 0,
                     hidingLocker: null,
                     holdingBreath: false,
@@ -3578,27 +3332,6 @@
 
                 // Timing & 3-Ray Multi-Bounce GI State
                 this.clock = new THREE.Clock();
-                this.fixedStep = 1 / 30;
-                this.perfRenderScale = 0.32;
-                this.perfMinRenderScale = 0.18;
-                this.perfCullDistance = 23.0;
-                this.perfCullEntries = [];
-                this.perfCullTimer = 0;
-                this.perfHudTimer = 0;
-                this.perfDrawCalls = 0;
-                this.perfTriangles = 0;
-                this.perfSimMs = 0;
-                this.perfRenderMs = 0;
-                this.perfLightVisibility = null;
-                this.perfScaleSampleTime = 0;
-                this.perfScaleSampleFrames = 0;
-                this.frameDelta = 1 / 60;
-                this.lastPerfGIRay = 0;
-                this.simAccumulator = 0;
-                this.simTime = 0;
-                this.renderStatePrev = null;
-                this.renderStateCurr = null;
-                this.handActionTime = 0;
                 this.playTime = 0;
                 this.glitchTimer = 0;
                 this.toastTimer = 0;
@@ -3616,22 +3349,18 @@
                 this.historyIndex = 0;
                 this.prevCamPos = new THREE.Vector3();
                 this.prevCamQuat = new THREE.Quaternion();
-                this.prevViewProjection = new THREE.Matrix4();
-                this.currViewProjection = new THREE.Matrix4();
-                this.invViewProjection = new THREE.Matrix4();
-                this.hasPrevViewProjection = false;
                 this.fpsSmooth = 60;
                 this.fpsTimer = 0;
 
                 this.initThreeAndIBL();
                 this.buildSubLevel();
                 this.buildWingLights();
+                this.buildZones();
                 this.buildArchitecturalTrimAndMist();
                 this.buildUtilityInfrastructure();
                 this.buildFirstPersonFlashlightRig();
                 this.buildSpecimen09();
                 this.buildAtmosphericDust();
-                this.preparePerformanceCulling();
                 this.bindEvents();
                 this.applyQualityPreset(this.quality);
                 this.resetSession();
@@ -3654,7 +3383,8 @@
                 this.renderer.physicallyCorrectLights = false;
 
                 // Configure hardware max anisotropy (up to 16x) in PBRFactory
-                this.maxAniso = Math.min(16, this.renderer.capabilities.getMaxAnisotropy() || 8);
+                this.maxAnisoHW = Math.min(16, this.renderer.capabilities.getMaxAnisotropy() || 8);
+                this.maxAniso = this.quality === 'PERFORMANCE' ? 1 : this.maxAnisoHW;
                 PBRFactory.init(this.maxAniso);
 
                 // Safe HDR HalfFloat render target detection with graceful fallback
@@ -3669,13 +3399,6 @@
                 this.scene = new THREE.Scene();
                 this.scene.background = new THREE.Color(0x000000);
                 this.scene.fog = new THREE.FogExp2(0x0a1113, 0.054);
-                // Keep the cinematic fog profile so other presets can restore it exactly.
-                this.defaultFogColor = this.scene.fog.color.clone();
-                this.defaultFogDensity = this.scene.fog.density;
-                // Performance-only distance haze: fades the edge of the streamed/cull
-                // radius into near-black instead of showing geometry popping in.
-                this.performanceFogColor = new THREE.Color(0x030608);
-                this.performanceFogDensity = 0.085;
 
                 // Ultra-Dark Subterranean Specular Reflection Probe (IBL):
                 // Keeps unlit rooms pitch-black while giving wet puddles, blood & chrome crisp glints!
@@ -3696,7 +3419,6 @@
 
                     const envRT = pmrem.fromScene(envScene, 0.04);
                     this.scene.environment = envRT.texture;
-                    this.defaultEnvironment = envRT.texture;
                     pmrem.dispose();
                 } catch (e) {
                     console.warn('PMREM IBL skipped:', e);
@@ -3707,13 +3429,9 @@
                 this.camera = new THREE.PerspectiveCamera(101, window.innerWidth / window.innerHeight, 0.06, 55);
                 this.scene.add(this.camera);
 
-                // Near-zero subterranean ambient so shadows are genuinely terrifying & pitch-black.
-                // Keep references so Performance can use a darker low-light profile without
-                // changing the cinematic presets.
-                this.ambientFill = new THREE.AmbientLight(0x050a0c, 0.045);
-                this.hemisphereFill = new THREE.HemisphereLight(0x0c1418, 0x050303, 0.055);
-                this.scene.add(this.ambientFill);
-                this.scene.add(this.hemisphereFill);
+                // Near-zero subterranean ambient so shadows are genuinely terrifying & pitch-black
+                this.scene.add(new THREE.AmbientLight(0x050a0c, 0.045));
+                this.scene.add(new THREE.HemisphereLight(0x0c1418, 0x050303, 0.055));
 
                 // Create Multi-Pass HDR Render Targets (Scene + Temporal Ping-Pong + Half-Res Bloom)
                 const rtOpts = {
@@ -3754,16 +3472,6 @@
                 this.rtSSAOB = new THREE.WebGLRenderTarget(640, 360, aoOpts);
                 this.rtHistoryA = new THREE.WebGLRenderTarget(1280, 720, postOpts);
                 this.rtHistoryB = new THREE.WebGLRenderTarget(1280, 720, postOpts);
-                const upscaleOpts = {
-                    minFilter: THREE.LinearFilter,
-                    magFilter: THREE.LinearFilter,
-                    format: THREE.RGBAFormat,
-                    type: THREE.UnsignedByteType,
-                    depthBuffer: false,
-                    stencilBuffer: false
-                };
-                this.rtBodycamLow = new THREE.WebGLRenderTarget(960, 540, upscaleOpts);
-                this.rtFSRFull = new THREE.WebGLRenderTarget(1280, 720, upscaleOpts);
                 this.rtBloomA   = new THREE.WebGLRenderTarget(640, 360, postOpts);
                 this.rtBloomB   = new THREE.WebGLRenderTarget(640, 360, postOpts);
 
@@ -3836,45 +3544,6 @@
                 this.postMat.uniforms.uUseSSAO.value = this.hasDepthTex ? 1.0 : 0.0;
                 this.postScene = new THREE.Scene();
                 this.postScene.add(new THREE.Mesh(quadGeo, this.postMat));
-
-                this.fsrStyleMat = new THREE.ShaderMaterial({
-                    uniforms: THREE.UniformsUtils.clone(FSRStyleUpscaleShader.uniforms),
-                    vertexShader: FSRStyleUpscaleShader.vertexShader,
-                    fragmentShader: FSRStyleUpscaleShader.fragmentShader,
-                    depthTest: false,
-                    depthWrite: false
-                });
-                this.fsrStyleScene = new THREE.Scene();
-                this.fsrStyleScene.add(new THREE.Mesh(quadGeo, this.fsrStyleMat));
-
-                this.rcasMat = new THREE.ShaderMaterial({
-                    uniforms: THREE.UniformsUtils.clone(FSRStyleRCASShader.uniforms),
-                    vertexShader: FSRStyleRCASShader.vertexShader,
-                    fragmentShader: FSRStyleRCASShader.fragmentShader,
-                    depthTest: false,
-                    depthWrite: false
-                });
-                this.rcasScene = new THREE.Scene();
-                this.rcasScene.add(new THREE.Mesh(quadGeo, this.rcasMat));
-
-                // Small, depth-tested LDR/HDR scene target used only by Chromebook MAX-FPS.
-                this.rtPerfScene = new THREE.WebGLRenderTarget(640, 360, {
-                    minFilter: THREE.LinearFilter,
-                    magFilter: THREE.LinearFilter,
-                    format: THREE.RGBAFormat,
-                    type: this.hdrType,
-                    depthBuffer: true,
-                    stencilBuffer: false
-                });
-                this.perfOutputMat = new THREE.ShaderMaterial({
-                    uniforms: THREE.UniformsUtils.clone(FastPerfOutputShader.uniforms),
-                    vertexShader: FastPerfOutputShader.vertexShader,
-                    fragmentShader: FastPerfOutputShader.fragmentShader,
-                    depthTest: false,
-                    depthWrite: false
-                });
-                this.perfOutputScene = new THREE.Scene();
-                this.perfOutputScene.add(new THREE.Mesh(quadGeo, this.perfOutputMat));
             }
 
             // =================================================================
@@ -4159,6 +3828,7 @@
                 holder.position.set(0.24, -0.22, -0.34);
                 holder.rotation.set(0.06, -0.08, 0.04);
                 rig.add(holder);
+                this.handHolder = holder;
 
                 const bodyMat = new THREE.MeshStandardMaterial({ color: 0x16191d, roughness: 0.32, metalness: 0.88, envMapIntensity: 1.4 });
                 const knurlMat = new THREE.MeshStandardMaterial({ color: 0x101215, roughness: 0.65, metalness: 0.78 });
@@ -4242,7 +3912,8 @@
                     const k = ball(V(0.07, -0.02, z), 0.0098, nPad); k.scale.set(0.7, 1, 1);   // knuckle protector
                 });
                 const thumbPts = [V(0.055, -0.015, 0.085), V(0.032, 0.022, 0.062), V(0.012, 0.04, 0.03), V(0.002, 0.042, -0.012), V(-0.002, 0.038, -0.036)];
-                tube(thumbPts, 0.0125, nGlove); ball(thumbPts[4], 0.0115, nGlove);
+                this.thumbGrp = new THREE.Group(); holder.add(this.thumbGrp);
+                this.thumbGrp.add(tube(thumbPts, 0.0125, nGlove), ball(thumbPts[4], 0.0115, nGlove));
                 const palm = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.058, 0.098), nGlove);
                 palm.position.set(0.046, -0.036, 0.04); palm.rotation.set(0.02, 0, -0.18); holder.add(palm);
                 const guard = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.046, 0.086), nPad);
@@ -4317,8 +3988,6 @@
                 holder.add(this.volCone);
 
                 this.handRig = rig;
-                this.handHolder = holder;
-                this.handHolderBase = holder.position.clone();
                 this.scene.add(rig);
 
                 // Triple-Layer Tactical Flashlight + Color-Aware Dual-Bounce GI Lights
@@ -4510,7 +4179,6 @@
                 this.buildIncineratorRoom(rustMat, wetGoreMat, puddleTex);
                 this.buildHoldingCells(rustMat, wetGoreMat, puddleTex);
                 this.buildGeneratorAnnex(rustMat, puddleTex);
-                this.buildNewMapWings(rustMat);
 
                 // Corridor Butcher Curtains, Blood Puddles & Disturbing Wall Graffiti
                 this.spawnButcherCurtain(10, 8, 0, curtainTex);
@@ -4552,129 +4220,6 @@
                 this.addCeilingFixture(18, 9, 0xb87628, 0.75, 6.6, 'fire', 0.14);
                 this.addCeilingFixture(3, 15, 0x8c221a, 0.72, 6.6, 'beacon', 0.14);
                 this.addCeilingFixture(1, 9, 0x7a9692, 0.58, 6.0, 'fluo', 0.10);
-            }
-
-            buildNewMapWings(rustMat) {
-                const metal = new THREE.MeshStandardMaterial({ color: 0x26383b, roughness: 0.46, metalness: 0.82 });
-                const edgeMetal = new THREE.MeshStandardMaterial({ color: 0x10191b, roughness: 0.68, metalness: 0.72 });
-                const brass = new THREE.MeshStandardMaterial({ color: 0x8f7545, roughness: 0.38, metalness: 0.78 });
-                const paper = new THREE.MeshStandardMaterial({ color: 0xb5a98c, roughness: 0.9, metalness: 0.0 });
-                const archiveMetal = new THREE.MeshStandardMaterial({ color: 0x302b28, roughness: 0.84, metalness: 0.45 });
-                const addBox = (parent, w, h, d, mat, x, y, z) => {
-                    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-                    m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
-                };
-                const addPipe = (parent, a, b, radius, mat) => {
-                    const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b);
-                    const delta = end.clone().sub(start);
-                    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, delta.length(), 12), mat);
-                    mesh.position.copy(start).add(end).multiplyScalar(0.5);
-                    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize());
-                    mesh.castShadow = true; parent.add(mesh); return mesh;
-                };
-                const addSign = (parent, headline, subtitle, color) => {
-                    const c = document.createElement('canvas'); c.width = 512; c.height = 128;
-                    const ctx = c.getContext('2d');
-                    ctx.fillStyle = '#111719'; ctx.fillRect(0, 0, 512, 128);
-                    ctx.strokeStyle = color; ctx.lineWidth = 7; ctx.strokeRect(5, 5, 502, 118);
-                    ctx.fillStyle = '#e0e3da'; ctx.font = 'bold 30px monospace'; ctx.fillText(headline, 22, 53);
-                    ctx.fillStyle = color; ctx.font = 'bold 20px monospace'; ctx.fillText(subtitle, 24, 91);
-                    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
-                    const face = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 0.64), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-                    face.position.set(-18.1, 2.72, 0); face.rotation.y = Math.PI / 2; parent.add(face);
-                };
-
-                for (const zone of SPECIAL_ZONES) {
-                    const p = gridToWorld(zone.cx, zone.cy);
-                    const group = new THREE.Group(); group.position.set(p.x, 0, p.z); this.scene.add(group);
-                    const roomW = (zone.maxX - zone.minX + 1) * CELL;
-                    const roomD = (zone.maxZ - zone.minZ + 1) * CELL;
-                    const tint = zone.type === 'PUMP'
-                        ? new THREE.MeshStandardMaterial({ color: 0x163f45, roughness: 0.28, metalness: 0.35, transparent: true, opacity: 0.28, depthWrite: false })
-                        : new THREE.MeshStandardMaterial({ color: 0x493727, roughness: 0.88, metalness: 0.08, transparent: true, opacity: 0.24, depthWrite: false });
-                    const floorTint = new THREE.Mesh(new THREE.PlaneGeometry(roomW - 1.6, roomD - 1.6), tint);
-                    floorTint.rotation.x = -Math.PI / 2; floorTint.position.y = 0.025; group.add(floorTint);
-
-                    if (zone.type === 'PUMP') {
-                        // Flood-control machinery: teal damp flooring, pressure tanks, pipes and valve wheels.
-                        const tankMat = new THREE.MeshStandardMaterial({ color: 0x31565b, roughness: 0.34, metalness: 0.88 });
-                        for (const sx of [-9, 9]) {
-                            const tank = new THREE.Group(); tank.position.set(sx, 0, -3.2); group.add(tank);
-                            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.88, 2.45, 20, 2), tankMat);
-                            body.position.y = 1.26; body.castShadow = true; body.receiveShadow = true; tank.add(body);
-                            const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.77, 0.88, 0.18, 20), edgeMetal); cap.position.y = 2.55; tank.add(cap);
-                            for (const yy of [0.34, 2.18]) {
-                                const band = new THREE.Mesh(new THREE.TorusGeometry(0.89, 0.045, 8, 24), brass);
-                                band.position.y = yy; band.rotation.x = Math.PI / 2; tank.add(band);
-                            }
-                            const gauge = new THREE.Group(); gauge.position.set(0, 1.7, 0.91); tank.add(gauge);
-                            const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 20), edgeMetal);
-                            dial.rotation.x = Math.PI / 2; gauge.add(dial);
-                            const face = new THREE.Mesh(new THREE.CircleGeometry(0.17, 20), new THREE.MeshBasicMaterial({ color: 0x9bbdb4 }));
-                            face.position.z = 0.045; gauge.add(face);
-                            const needle = addBox(gauge, 0.018, 0.14, 0.025, brass, 0.015, 0.02, 0.075); needle.rotation.z = -0.38;
-                            this.colliders.push({ minX: p.x + sx - 1.02, maxX: p.x + sx + 1.02, minZ: p.z - 4.25, maxZ: p.z - 2.15 });
-                        }
-                        addPipe(group, [-9, 2.55, -3.2], [9, 2.55, -3.2], 0.12, metal);
-                        addPipe(group, [-9, 2.55, -3.2], [-9, 3.15, 1.9], 0.09, metal);
-                        addPipe(group, [9, 2.55, -3.2], [9, 3.15, 1.9], 0.09, metal);
-                        // Central pump skid with two motor housings and service piping.
-                        addBox(group, 6.4, 0.24, 2.4, edgeMetal, 0, 0.16, 3.3);
-                        for (const sx of [-1.55, 1.55]) {
-                            const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.8, 18), tankMat);
-                            motor.rotation.z = Math.PI / 2; motor.position.set(sx, 0.82, 3.3); motor.castShadow = true; group.add(motor);
-                            const hub = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.055, 8, 20), brass);
-                            hub.rotation.y = Math.PI / 2; hub.position.set(sx + (sx < 0 ? -0.92 : 0.92), 0.82, 3.3); group.add(hub);
-                        }
-                        addPipe(group, [-2.4, 1.1, 3.3], [-2.4, 2.6, 3.3], 0.12, metal);
-                        addPipe(group, [2.4, 1.1, 3.3], [2.4, 2.6, 3.3], 0.12, metal);
-                        const valve = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.035, 8, 24), brass);
-                        valve.position.set(0, 2.7, 3.3); valve.rotation.x = Math.PI / 2; group.add(valve);
-                        for (let i = 0; i < 6; i++) {
-                            const spoke = addBox(group, 0.045, 0.72, 0.045, brass, 0, 2.7, 3.3);
-                            spoke.rotation.y = i * Math.PI / 3;
-                        }
-                        // Narrow maintenance grates and a cool indicator strip.
-                        for (let z = -0.8; z <= 5.0; z += 0.35) addBox(group, 0.045, 0.018, 5.6, edgeMetal, -5.2, 0.04, z);
-                        const strip = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.035, 0.045), new THREE.MeshBasicMaterial({ color: 0x4cbdc3 }));
-                        strip.position.set(0, 0.06, -6.0); group.add(strip);
-                        addSign(group, 'FLOOD CONTROL // B4', 'PUMP STATION  /  AUTHORIZED ACCESS', '#55aeb2');
-                        this.addBloodPuddle(p.x + 5.1, p.z + 5.0, 1.35, PBRFactory.getBloodPuddle());
-                        this.addCeilingFixture(zone.cx, zone.cy, 0x4aabb4, 1.05, 8.4, 'fluo', 0.12);
-                    } else {
-                        // Records archive: warmer light, tall shelving, labeled file boxes and a work table.
-                        const shelfPositions = [-10, -3.4, 3.4, 10];
-                        shelfPositions.forEach((sx, index) => {
-                            const shelf = new THREE.Group(); shelf.position.set(sx, 0, index % 2 ? 3.0 : -3.0); group.add(shelf);
-                            addBox(shelf, 0.12, 2.7, 0.16, archiveMetal, -1.0, 1.35, 0);
-                            addBox(shelf, 0.12, 2.7, 0.16, archiveMetal, 1.0, 1.35, 0);
-                            addBox(shelf, 2.1, 0.12, 0.62, archiveMetal, 0, 0.18, 0);
-                            for (const yy of [0.72, 1.36, 2.0, 2.62]) {
-                                addBox(shelf, 2.12, 0.09, 0.68, archiveMetal, 0, yy, 0);
-                                for (let k = 0; k < 4; k++) {
-                                    const file = addBox(shelf, 0.36, 0.38 + (k % 2) * 0.08, 0.44, k % 2 ? paper : rustMat, -0.70 + k * 0.47, yy + 0.22, 0.02);
-                                    file.rotation.z = ((k % 3) - 1) * 0.025;
-                                }
-                            }
-                            this.colliders.push({ minX: p.x + sx - 1.15, maxX: p.x + sx + 1.15, minZ: p.z + (index % 2 ? 2.5 : -3.5), maxZ: p.z + (index % 2 ? 3.5 : -2.5) });
-                        });
-                        // Central records desk, scattered folders and a locked filing cabinet.
-                        addBox(group, 4.2, 0.14, 1.55, archiveMetal, 0, 0.98, 0.4);
-                        for (const lx of [-1.55, 1.55]) for (const lz of [-0.08, 0.88]) addBox(group, 0.12, 0.94, 0.12, edgeMetal, lx, 0.47, lz);
-                        for (let i = 0; i < 5; i++) {
-                            const folder = addBox(group, 0.44, 0.035, 0.62, i % 2 ? paper : brass, -1.55 + i * 0.72, 1.075, 0.3 + (i % 2) * 0.12);
-                            folder.rotation.y = (i - 2) * 0.12;
-                        }
-                        addBox(group, 1.1, 2.25, 0.82, archiveMetal, 13.0, 1.12, 0.1);
-                        for (let y = 0.45; y <= 1.8; y += 0.45) {
-                            addBox(group, 0.84, 0.33, 0.035, edgeMetal, 13.0, y, 0.53);
-                            addBox(group, 0.06, 0.06, 0.045, brass, 13.0, y, 0.57);
-                        }
-                        this.colliders.push({ minX: p.x + 12.35, maxX: p.x + 13.65, minZ: p.z - 0.5, maxZ: p.z + 0.65 });
-                        addSign(group, 'SEALED RECORDS', 'ARCHIVE B4  /  NO PUBLIC ACCESS', '#c39a5b');
-                        this.addCeilingFixture(zone.cx, zone.cy, 0xb48a4b, 0.82, 7.4, 'beacon', 0.08);
-                    }
-                }
             }
 
             // Caged Industrial Ceiling Light Fixture + Tight PointLight + Volumetric Fresnel Shaft
@@ -4766,8 +4311,6 @@
                     bulbMat,
                     hdrColor,
                     shaftMat,
-                    group,
-                    shaft,
                     baseIntensity: intensity,
                     baseShaftOp: shaftOp,
                     type,
@@ -4788,6 +4331,7 @@
                     if (MAP_ROWS[gz][gx] === '.' && !(gx < 23 && gz < 22) && (gx * 7 + gz * 13) % 15 === 0) cells.push([gx, gz]);
                 }
                 EXTRA_WAYPOINTS.forEach((w, i) => { if (i % 4 !== 3) cells.push([w[0], w[1]]); });
+                ZONE_ROOMS.forEach(q => cells.push([q.x + (q.w >> 1), q.y + (q.h >> 1)]));
                 const c = document.createElement('canvas'); c.width = c.height = 128;
                 const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
                 gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -4797,12 +4341,13 @@
                 cells.forEach(([gx, gz]) => {
                     if (seen.has(gx + ',' + gz) || MAP_ROWS[gz][gx] !== '.') return;
                     seen.add(gx + ',' + gz);
-                    const col = cols[(gx * 3 + gz * 5) % cols.length];
+                    const zr = ZONE_ROOMS.find(q => gx >= q.x && gx < q.x + q.w && gz >= q.y && gz < q.y + q.h);
+                    const col = zr ? { FLOODED: 0x4fb3a8, BOILER: 0xff6b2c, CHAPEL: 0xffb25a }[zr.theme] : cols[(gx * 3 + gz * 5) % cols.length];
                     const e = this.addCeilingFixture(gx, gz, col, 0.82, 6.4, 'fluo', 0.12);
                     this.scene.remove(e.light);
                     e.light = { intensity: 0 };
                     e.wingColor = new THREE.Color(col);
-                    e.dead = (gx * 5 + gz * 3) % 10 < 3;           // about a third of the tubes are dead
+                    e.dead = !zr && (gx * 5 + gz * 3) % 10 < 3;           // about a third of the tubes are dead
                     e.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }));
                     e.halo.scale.set(2.8, 2.8, 1);
                     e.halo.position.set(e.pos.x, WALL_H - 0.25, e.pos.z);
@@ -4818,56 +4363,27 @@
             }
 
             updateWingLights(dt) {
-                const fx = this.wingFix, pool = this.wingPool;
+                if (this._water) { this._water.bumpMap.offset.x += dt * 0.012; this._water.bumpMap.offset.y += dt * 0.008; }
+                const fx = this.wingFix, pool = this.wingPool && this.wingPool.filter(s => s.l.visible);
                 if (!fx || !pool) return;
-                const perf = this.quality === 'PERFORMANCE';
                 const pp = this.player.pos;
-                if (perf) {
-                    // Single pass top-2 selection avoids allocating arrays and sorting every tick.
-                    let first = null, second = null, d1 = Infinity, d2 = Infinity;
-                    for (const f of fx) {
-                        if (f.dead) continue;
-                        const dx = f.pos.x - pp.x, dz = f.pos.z - pp.z;
-                        const d = dx * dx + dz * dz;
-                        if (d < d1) { second = first; d2 = d1; first = f; d1 = d; }
-                        else if (d < d2) { second = f; d2 = d; }
-                    }
-                    const picked = [first, second];
-                    for (let i = 0; i < pool.length; i++) {
-                        const slot = pool[i], f = picked[i];
-                        if (i > 1 || !f) {
-                            slot.l.intensity = 0;
-                            slot.l.position.set(0, -50, 0);
-                            slot.fx = null;
-                        } else {
-                            slot.fx = f;
-                            slot.l.visible = true;
-                            slot.l.position.copy(f.pos);
-                            slot.l.color.copy(f.wingColor);
-                            slot.l.intensity = f.light.intensity * 0.55;
-                        }
-                    }
-                    for (const f of fx) if (f.halo) f.halo.visible = false;
-                    return;
-                }
-                const activePool = pool;
                 const near = fx.filter(f => !f.dead).map(f => [f, (f.pos.x - pp.x) ** 2 + (f.pos.z - pp.z) ** 2])
-                    .sort((a, b) => a[1] - b[1]).slice(0, activePool.length).map(a => a[0]);
-                for (const s of activePool) {
+                    .sort((a, b) => a[1] - b[1]).slice(0, pool.length).map(a => a[0]);
+                for (const s of pool) {                                  // lights leaving the nearest set fade out, then rebind
                     if (s.fx && !near.includes(s.fx)) {
                         s.l.intensity = Math.max(0, s.l.intensity - dt * 4);
                         if (s.l.intensity < 0.002) s.fx = null;
                     }
                 }
                 for (const f of near) {
-                    if (activePool.some(s => s.fx === f)) continue;
-                    const s = activePool.find(q => !q.fx);
+                    if (pool.some(s => s.fx === f)) continue;
+                    const s = pool.find(q => !q.fx);
                     if (s) { s.fx = f; s.l.position.copy(f.pos); s.l.color.copy(f.wingColor); }
                 }
-                for (const s of activePool) {
+                for (const s of pool) {
                     if (s.fx && near.includes(s.fx)) s.l.intensity += (s.fx.light.intensity - s.l.intensity) * Math.min(1, dt * 8);
                 }
-                for (const f of fx) f.halo.material.opacity = f.dead ? 0 : Math.min(1, f.light.intensity / f.baseIntensity) * (perf ? 0.0 : 0.85);
+                for (const f of fx) f.halo.material.opacity = f.dead ? 0 : Math.min(1, f.light.intensity / f.baseIntensity) * 0.85;
             }
 
             addBloodPuddle(wx, wz, r, puddleTex) {
@@ -5749,41 +5265,14 @@
                 accessLed.position.set(CELL * 0.45 - 0.23, 1.49, 0.367);
                 frameGroup.add(accessLed);
 
-                // Three rough timber boards with split grain, dark end caps and visible fasteners.
-                // They are real meshes parented to the moving leaf, so they follow the door hinge.
-                const boardMat = new THREE.MeshStandardMaterial({ color: 0x65452e, roughness: 0.94, metalness: 0.02 });
-                const boardEdgeMat = new THREE.MeshStandardMaterial({ color: 0x2c2119, roughness: 0.98, metalness: 0.0 });
-                const nailMat = new THREE.MeshStandardMaterial({ color: 0x8c9698, roughness: 0.36, metalness: 0.88 });
-                const boardPlanks = [];
-                [0.86, 1.72, 2.56].forEach((yy, index) => {
-                    const board = new THREE.Group();
-                    const boardW = doorW * 0.91;
-                    const plank = new THREE.Mesh(kit.box(boardW, 0.17, 0.075), boardMat);
-                    plank.position.set(doorW * 0.5, yy, 0.225);
-                    plank.castShadow = true; plank.receiveShadow = true; board.add(plank);
-                    const edge = new THREE.Mesh(kit.box(boardW, 0.035, 0.082), boardEdgeMat);
-                    edge.position.set(doorW * 0.5, yy - 0.085, 0.225); board.add(edge);
-                    // Two nails on both faces make the barricade readable from either side.
-                    for (const face of [-1, 1]) for (const nx of [doorW * 0.10, doorW * 0.90]) {
-                        const nail = new THREE.Mesh(kit.cylinder(0.022, 0.022, 0.014, 8), nailMat);
-                        nail.rotation.x = Math.PI / 2;
-                        nail.position.set(nx, yy, face * 0.27);
-                        board.add(nail);
-                    }
-                    // Small cross-grain knot and end grain strips add depth without expensive textures.
-                    const knot = new THREE.Mesh(kit.cylinder(0.027, 0.027, 0.008, 10), boardEdgeMat);
-                    knot.rotation.x = Math.PI / 2; knot.position.set(doorW * (0.38 + index * 0.08), yy + 0.018, 0.266); board.add(knot);
-                    board.visible = false;
-                    pivot.add(board);
-                    boardPlanks.push(board);
-                });
-
                 frameGroup.add(pivot);
                 this.scene.add(frameGroup);
 
                 const halfX = horiz ? CELL * 0.48 : 0.22;
                 const halfZ = horiz ? 0.22 : CELL * 0.48;
+                this.detailDoor(pivot, frameGroup, doorW, doorH);
                 this.doors.push({
+                    boards: 0, plankMeshes: [], frame: frameGroup,
                     pivot,
                     center: new THREE.Vector3(p.x, 1.35, p.z),
                     isOpen: false,
@@ -5791,10 +5280,130 @@
                     angularVelocity: 0,
                     targetAngle: 0,
                     moving: false,
-                    boardCount: 0,
-                    boardPlanks,
-                    breakTimer: 0,
                     collider: { minX: p.x - halfX, maxX: p.x + halfX, minZ: p.z - halfZ, maxZ: p.z + halfZ }
+                });
+            }
+
+            detailDoor(pivot, frame, doorW, doorH) {
+                const K = this._dk || (this._dk = (() => {
+                    const geo = new Map(), bx = (w, h, d) => { const k = w + ':' + h + ':' + d; if (!geo.has(k)) geo.set(k, new THREE.BoxGeometry(w, h, d)); return geo.get(k); };
+                    const cy = document.createElement('canvas'); cy.width = 64; cy.height = 16;
+                    const g = cy.getContext('2d'); g.fillStyle = '#d9a300'; g.fillRect(0, 0, 64, 16); g.fillStyle = '#111';
+                    for (let i = -16; i < 64; i += 16) { g.beginPath(); g.moveTo(i, 16); g.lineTo(i + 8, 16); g.lineTo(i + 24, 0); g.lineTo(i + 16, 0); g.fill(); }
+                    const hz = new THREE.CanvasTexture(cy); hz.wrapS = hz.wrapT = THREE.RepeatWrapping; hz.repeat.set(10, 1);
+                    return {
+                        bx, cyl: new THREE.CylinderGeometry(0.03, 0.03, 0.22, 16),
+                        steel: new THREE.MeshStandardMaterial({ color: 0x8a949a, roughness: 0.3, metalness: 0.95, envMapIntensity: 1.6 }),
+                        dark: new THREE.MeshStandardMaterial({ color: 0x0c0e10, roughness: 0.55, metalness: 0.5 }),
+                        glass: new THREE.MeshPhysicalMaterial({ color: 0x0b1412, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.6, clearcoat: 1, envMapIntensity: 2 }),
+                        hazard: new THREE.MeshStandardMaterial({ map: hz, roughness: 0.7, metalness: 0.2 })
+                    };
+                })());
+                let t = 0.06;
+                pivot.traverse(o => { const q = o.geometry && o.geometry.parameters; if (q && q.width > doorW * 0.8 && q.height > doorH * 0.8) t = q.depth / 2; });
+                const add = (g, m, x, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); pivot.add(o); return o; };
+                const cx = doorW * 0.5;
+                [1, -1].forEach(s => {
+                    const z = s * (t + 0.012);
+                    add(K.bx(0.36, 0.6, 0.03), K.steel, cx, 1.6, z);                    // vision-panel frame
+                    add(K.bx(0.26, 0.5, 0.02), K.glass, cx, 1.6, s * (t + 0.03));       // wired glass
+                    for (let i = -1; i <= 1; i++) { add(K.bx(0.26, 0.004, 0.004), K.dark, cx, 1.6 + i * 0.12, s * (t + 0.042)); add(K.bx(0.004, 0.5, 0.004), K.dark, cx + i * 0.08, 1.6, s * (t + 0.042)); }
+                    add(K.bx(0.07, 0.24, 0.014), K.steel, doorW * 0.88, 1.05, z);        // lever handle: plate, lever, return
+                    add(K.bx(0.15, 0.03, 0.03), K.steel, doorW * 0.88 - 0.06, 1.1, s * (t + 0.045));
+                    add(K.bx(0.03, 0.03, 0.04), K.steel, doorW * 0.88 - 0.13, 1.1, s * (t + 0.03));
+                    add(K.bx(doorW * 0.9, 0.34, 0.012), K.steel, cx, 0.2, z);            // kick plate
+                    add(K.bx(doorW * 0.9, 0.06, 0.006), K.hazard, cx, 0.43, z);          // hazard stripe
+                });
+                [0.45, doorH * 0.5, doorH - 0.45].forEach(y => add(K.cyl, K.steel, 0, y, 0));   // hinge barrels
+                const arm = new THREE.Mesh(K.bx(0.46, 0.05, 0.04), K.steel);
+                arm.position.set(-doorW * 0.5 + 0.55, doorH - 0.12, t + 0.1); arm.rotation.y = 0.5; frame.add(arm);
+                const body = new THREE.Mesh(K.bx(0.34, 0.1, 0.09), K.dark);
+                body.position.set(-doorW * 0.5 + 0.3, doorH - 0.12, t + 0.08); frame.add(body);   // door closer
+            }
+
+            boardNearestDoor() {
+                const p = this.player;
+                if (this.state !== 'PLAYING' || p.hidingLocker) return;
+                if (p.planks === undefined) p.planks = 9;
+                let best = null, bd = 3.4;
+                for (const d of this.doors) { const dist = d.center.distanceTo(this.camera.position); if (dist < bd) { bd = dist; best = d; } }
+                if (!best) return this.showToast('NO DOOR WITHIN REACH');
+                if (best.isOpen) return this.showToast('CLOSE THE DOOR FIRST');
+                if (best.boards >= 3) return this.showToast('DOOR FULLY BOARDED');
+                if (p.planks <= 0) return this.showToast('OUT OF PLANKS');
+                p.planks--; best.boards++;
+                const f = best.frame, side = f.worldToLocal(this.camera.position.clone()).z >= 0 ? 1 : -1, len = CELL * 0.88 + 0.5;
+                const wood = this._plankMat || (this._plankMat = (() => {
+                    const c = document.createElement('canvas'); c.width = 256; c.height = 32; const g = c.getContext('2d');
+                    g.fillStyle = '#4a3622'; g.fillRect(0, 0, 256, 32);
+                    for (let i = 0; i < 70; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '20,12,6' : '110,80,50') + ',0.35)'; g.fillRect(Math.random() * 256, Math.random() * 32, 30 + Math.random() * 90, 1); }
+                    const tx = new THREE.CanvasTexture(c);
+                    return new THREE.MeshStandardMaterial({ map: tx, bumpMap: tx, bumpScale: 0.8, roughness: 0.92, metalness: 0 });
+                })());
+                const nailMat = this._nailMat || (this._nailMat = new THREE.MeshStandardMaterial({ color: 0x6a6f73, roughness: 0.4, metalness: 0.9 }));
+                const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.2, 0.05), wood);
+                m.position.set((Math.random() - 0.5) * 0.05, 0.62 + (best.boards - 1) * 0.78 + (Math.random() - 0.5) * 0.06, side * 0.3);
+                m.rotation.z = (Math.random() - 0.5) * 0.07;
+                for (const nx of [-1, 1]) for (const ny of [-0.05, 0.05]) {
+                    const n = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.03, 8), nailMat);
+                    n.rotation.x = Math.PI / 2; n.position.set(nx * (len / 2 - 0.22), ny, side * 0.03); m.add(n);
+                }
+                f.add(m); best.plankMeshes.push(m);
+                if (this.armAnim) this.armAnim.hammer = 1;
+                this.audio.playMetalBang(best.center.x, 1.3, best.center.z, 0.5);
+                p.noise = Math.max(p.noise, 0.8);
+                this.showToast('BOARDED ' + best.boards + '/3  \u2022  PLANKS ' + p.planks);
+            }
+
+            buildZones() {
+                const cv = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = this.maxAniso; return t; };
+                const wood = cv(256, 256, (g, w, h) => {
+                    for (let y = 0; y < h; y += 32) {
+                        const v = 70 + Math.random() * 40 | 0; g.fillStyle = 'rgb(' + v + ',' + (v * 0.7 | 0) + ',' + (v * 0.45 | 0) + ')'; g.fillRect(0, y, w, 30);
+                        for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(Math.random() * w, y + Math.random() * 30, 20 + Math.random() * 60, 1); }
+                        g.fillStyle = '#050403'; g.fillRect(0, y + 30, w, 2);
+                    }
+                });
+                const grate = cv(64, 64, (g, w, h) => {
+                    g.fillStyle = '#1a1512'; g.fillRect(0, 0, w, h); g.strokeStyle = '#6a5a4c'; g.lineWidth = 4;
+                    for (let i = 0; i <= w; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); }
+                });
+                const ripple = cv(128, 128, (g, w, h) => {
+                    g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,0.25)';
+                    for (let i = 0; i < 40; i++) { g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 4 + Math.random() * 20, 0, 6.3); g.stroke(); }
+                });
+                const mats = {
+                    CHAPEL: new THREE.MeshStandardMaterial({ map: wood, bumpMap: wood, bumpScale: 0.6, roughness: 0.55, metalness: 0.05 }),
+                    BOILER: new THREE.MeshStandardMaterial({ map: grate, bumpMap: grate, bumpScale: 2, roughness: 0.45, metalness: 0.85 }),
+                    FLOODED: new THREE.MeshStandardMaterial({ color: 0x07201f, roughness: 0.03, metalness: 0.1, transparent: true, opacity: 0.9, bumpMap: ripple, bumpScale: 0.5, envMapIntensity: 2.2 })
+                };
+                this._water = mats.FLOODED;
+                const pipeMat = new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: 0.5, metalness: 0.85 });
+                const flame = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.0, 1.8, 0.7) });
+                ZONE_ROOMS.forEach(z => {
+                    const W = z.w * CELL, D = z.h * CELL, c0 = gridToWorld(z.x + (z.w - 1) / 2, z.y + (z.h - 1) / 2);
+                    const g = new THREE.PlaneGeometry(W, D), uv = g.attributes.uv;
+                    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * W / 1.7, uv.getY(i) * D / 1.7);
+                    const floor = new THREE.Mesh(g, mats[z.theme]);
+                    floor.rotation.x = -Math.PI / 2; floor.position.set(c0.x, z.theme === 'FLOODED' ? 0.11 : 0.008, c0.z);
+                    floor.receiveShadow = true; this.scene.add(floor);
+                    if (z.theme === 'CHAPEL') {            // hanging candle chandelier
+                        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.02, 8, 32), pipeMat);
+                        ring.rotation.x = Math.PI / 2; ring.position.set(c0.x, WALL_H - 1.0, c0.z); this.scene.add(ring);
+                        const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.0, 6), pipeMat);
+                        chain.position.set(c0.x, WALL_H - 0.5, c0.z); this.scene.add(chain);
+                        for (let i = 0; i < 6; i++) {
+                            const a = i / 6 * Math.PI * 2, c = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), flame);
+                            c.position.set(c0.x + Math.cos(a) * 0.45, WALL_H - 0.94, c0.z + Math.sin(a) * 0.45); this.scene.add(c);
+                        }
+                    } else {                               // overhead pipe runs with valve wheels
+                        for (const off of [-0.7, 0.7]) {
+                            const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, W - 0.6, 20), pipeMat);
+                            pipe.rotation.z = Math.PI / 2; pipe.position.set(c0.x, WALL_H - 0.45, c0.z + off); this.scene.add(pipe);
+                            const valve = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.015, 8, 24), pipeMat);
+                            valve.position.set(c0.x + off * 0.5, WALL_H - 0.45, c0.z + off - Math.sign(off) * 0.17); this.scene.add(valve);
+                        }
+                    }
                 });
             }
 
@@ -6209,7 +5818,7 @@
             }
 
             // =================================================================
-            // CONTROLS, POINTER LOCK + DRAG FALLBACK & RENDER PRESET BINDINGS
+            // CONTROLS, POINTER LOCK + DRAG FALLBACK & DLSS 4 PRESET BINDINGS
             // =================================================================
             bindEvents() {
                 window.addEventListener('resize', () => this.onResize());
@@ -6223,10 +5832,10 @@
                         return;
                     }
                     if (e.code === 'KeyF') this.toggleFlashlight();
+                    if (e.code === 'KeyB') this.boardNearestDoor();
                     if (e.code === 'KeyN') this.toggleNightVision();
                     if (e.code === 'KeyC' || e.code === 'ControlLeft') this.toggleCrouch();
                     if (e.code === 'KeyE') this.tryInteract();
-                    if (e.code === 'KeyB' && !e.repeat) this.tryBoardDoor();
                     if (e.code === 'KeyP' || e.code === 'Escape') this.pauseGame();
                 });
 
@@ -6315,20 +5924,10 @@
                 const bindTap = (id, fn) => {
                     const el = document.getElementById(id);
                     if (!el) return;
-                    let lastTouchAt = 0;
-                    el.addEventListener('touchstart', (e) => {
-                        e.preventDefault();
-                        lastTouchAt = Date.now();
-                        fn();
-                    }, { passive: false });
-                    // Suppress the synthetic click generated immediately after a touch.
-                    el.addEventListener('click', () => {
-                        if (Date.now() - lastTouchAt < 450) return;
-                        fn();
-                    });
+                    el.addEventListener('touchstart', (e) => { e.preventDefault(); fn(); });
+                    el.addEventListener('click', fn);
                 };
                 bindTap('t-use', () => this.tryInteract());
-                bindTap('t-board', () => this.tryBoardDoor());
                 bindTap('t-light', () => this.toggleFlashlight());
                 bindTap('t-ir', () => this.toggleNightVision());
                 bindTap('t-crouch', () => this.toggleCrouch());
@@ -6344,8 +5943,7 @@
                 };
                 const syncSharp = (val) => {
                     this.sharpness = parseFloat(val);
-                    if (this.postMat) this.postMat.uniforms.uSharpness.value = this.quality === 'PERFORMANCE' ? 0.0 : this.sharpness;
-                    if (this.rcasMat) this.rcasMat.uniforms.uStrength.value = Math.min(0.70, this.sharpness * 0.48);
+                    if (this.postMat) this.postMat.uniforms.uSharpness.value = this.sharpness;
                     const s1 = document.getElementById('sharp-slider'), v1 = document.getElementById('sharp-val');
                     const s2 = document.getElementById('pause-sharp'),  v2 = document.getElementById('pause-sharp-val');
                     if (s1) s1.value = val; if (v1) v1.textContent = this.sharpness.toFixed(2);
@@ -6378,212 +5976,83 @@
                 this.player.velPitch -= dy * sens;
             }
 
-            // Chromebook-specific scene budget. Pixel reduction alone was not enough:
-            // this game contains many individually-drawn props and dozens of local lights.
-            preparePerformanceCulling() {
-                this.perfCullEntries = [];
-                if (!this.scene || !THREE.Box3 || !THREE.Sphere) return;
-                this.scene.updateMatrixWorld(true);
-                const neverCull = new Set([
-                    this.handRig, this.monster && this.monster.root, this.dustPoints,
-                    this.flashCore, this.flashSpill, this.flashBounce, this.flashBounceSecondary,
-                    this.irLight, this.deathStrobe,
-                    this.events && this.events.morgueDrawerMesh, this.events && this.events.bodyBagMesh
-                ].filter(Boolean));
-                if (this.swayingProps) this.swayingProps.forEach(x => neverCull.add(x.pivot));
-                if (this.curtains) this.curtains.forEach(x => neverCull.add(x.pivot));
-                if (this.fallingBloodDrops) this.fallingBloodDrops.forEach(x => neverCull.add(x.mesh));
-                if (this.mistSprites) this.mistSprites.forEach(x => neverCull.add(x.sprite));
-                if (this.waterLeaks) this.waterLeaks.forEach(x => { neverCull.add(x.drop); neverCull.add(x.ring); });
-                const box = new THREE.Box3();
-                const sphere = new THREE.Sphere();
-                for (const obj of this.scene.children) {
-                    if (!obj || !obj.visible || obj.isLight || neverCull.has(obj)) continue;
-                    if (!(obj.isMesh || obj.isGroup || obj.isSprite || obj.isPoints)) continue;
-                    box.setFromObject(obj);
-                    if (box.isEmpty()) continue;
-                    box.getBoundingSphere(sphere);
-                    // Large world surfaces and global containers are not useful cull targets.
-                    if (!Number.isFinite(sphere.radius) || sphere.radius > 18) continue;
-                    this.perfCullEntries.push({
-                        object: obj,
-                        x: sphere.center.x,
-                        z: sphere.center.z,
-                        radius: sphere.radius,
-                        baseVisible: obj.visible
-                    });
-                }
+            applyPerfLights() {
+                // Performance mode keeps the torch, two fixtures and one pooled light; everything else is switched off
+                const perf = this.quality === 'PERFORMANCE';
+                (this.flickerLights || []).forEach((f, i) => { if (f.light && f.light.isLight) f.light.visible = !perf || i < 2; });
+                (this.wingPool || []).forEach((q, i) => { q.l.visible = !perf || i < 1; });
+                [this.flashSpill, this.flashBounce, this.flashBounceSecondary, this.deathStrobe].forEach(l => { if (l) l.visible = !perf; });
+                (this.breakers || []).forEach(b => { if (b.glowLight) b.glowLight.visible = !perf; });
             }
 
-            updatePerformanceCulling(force = false) {
-                if (this.quality !== 'PERFORMANCE' || !this.perfCullEntries || !this.player) return;
-                const px = this.player.pos.x, pz = this.player.pos.z;
-                const limit = this.perfCullDistance;
-                for (const e of this.perfCullEntries) {
-                    if (!e.baseVisible) continue;
-                    const dx = e.x - px, dz = e.z - pz;
-                    const keep = dx * dx + dz * dz <= (limit + e.radius) * (limit + e.radius);
-                    if (e.object.visible !== keep) e.object.visible = keep;
-                }
+            updateDynamicRes(dt) {
+                // Performance mode: start at 32%, drop toward 18% when frames run slow, creep back up when they don't
+                if (this.quality !== 'PERFORMANCE') return;
+                const d = this._dr || (this._dr = { acc: 0, n: 0, cool: 2 });
+                d.acc += dt; d.n++; d.cool -= dt;
+                if (d.acc < 1.0) return;
+                const ms = d.acc / d.n * 1000; d.acc = 0; d.n = 0;
+                if (d.cool > 0) return;
+                let sc = this.resScale;
+                if (ms > 24) sc = Math.max(0.18, sc * 0.85);
+                else if (ms < 15 && sc < 0.32) sc = Math.min(0.32, sc * 1.1);
+                if (Math.abs(sc - this.resScale) > 0.01) { this.resScale = sc; this.onResize(); d.cool = 2; }
             }
 
-            applyPerformanceMaterialBudget(enabled) {
-                if (!this._perfMaterialStates) this._perfMaterialStates = new Map();
-                if (!this._perfTextureStates) this._perfTextureStates = new Map();
-                if (!this.scene) return;
-                const costlyMaps = ['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'displacementMap', 'clearcoatMap', 'clearcoatRoughnessMap', 'envMap'];
-                const textureProps = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'displacementMap', 'emissiveMap', 'alphaMap', 'clearcoatMap', 'clearcoatRoughnessMap', 'envMap'];
-                this.scene.traverse(obj => {
-                    if (!obj.isMesh || !obj.material) return;
-                    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-                    for (const mat of mats) {
-                        if (!mat || !(mat.isMeshStandardMaterial || mat.isMeshPhysicalMaterial)) continue;
-                        if (!this._perfMaterialStates.has(mat)) {
-                            const saved = { maps: {}, scalars: {} };
-                            for (const key of costlyMaps) saved.maps[key] = mat[key];
-                            for (const key of ['clearcoat', 'transmission', 'sheen', 'envMapIntensity']) saved.scalars[key] = mat[key];
-                            this._perfMaterialStates.set(mat, saved);
-                        }
-                        const original = this._perfMaterialStates.get(mat);
-                        if (enabled) {
-                            for (const key of costlyMaps) mat[key] = null;
-                            mat.clearcoat = 0;
-                            mat.transmission = 0;
-                            mat.sheen = 0;
-                            mat.envMapIntensity = 0;
-                        } else {
-                            for (const key of costlyMaps) mat[key] = original.maps[key];
-                            for (const key of ['clearcoat', 'transmission', 'sheen', 'envMapIntensity']) mat[key] = original.scalars[key];
-                        }
-                        for (const key of textureProps) {
-                            const tex = mat[key];
-                            if (!tex || !tex.isTexture) continue;
-                            if (!this._perfTextureStates.has(tex)) this._perfTextureStates.set(tex, tex.anisotropy || 1);
-                            tex.anisotropy = enabled ? 1 : this._perfTextureStates.get(tex);
-                        }
-                        mat.needsUpdate = true;
-                    }
-                });
-            }
-
-            applyPerformanceLightBudget(enabled) {
-                if (!this.scene) return;
-                if (!this.perfLightVisibility) {
-                    this.perfLightVisibility = [];
-                    this.scene.traverse(o => { if (o.isLight) this.perfLightVisibility.push([o, o.visible]); });
-                }
-                if (!enabled) {
-                    for (const [light, visible] of this.perfLightVisibility) light.visible = visible;
-                    return;
-                }
-                const allowed = new Set([this.ambientFill, this.hemisphereFill, this.flashCore, this.irLight].filter(Boolean));
-                // Performance mode intentionally uses only ambient fill + the focused torch.
-                // All local ceiling/furnace/bounce lights are excluded from the shader.
-                for (const [light] of this.perfLightVisibility) light.visible = allowed.has(light);
-            }
-
-            updatePerformanceLightingAndEvents(dt, t) {
-                // Keep essential door/elevator gameplay, skip decorative animation systems.
-                for (const d of this.doors) {
-                    const error = d.targetAngle - d.angle;
-                    const acceleration = error * 27.0 - d.angularVelocity * 9.2;
-                    d.angularVelocity += acceleration * dt;
-                    d.angle += d.angularVelocity * dt;
-                    if (Math.abs(error) < 0.0025 && Math.abs(d.angularVelocity) < 0.012) {
-                        d.angle = d.targetAngle;
-                        d.angularVelocity = 0;
-                    }
-                    d.pivot.rotation.y = d.angle;
-                    d.moving = Math.abs(d.targetAngle - d.angle) > 0.018 || Math.abs(d.angularVelocity) > 0.025;
-                }
-
-                // Preserve the freight elevator objective and escape sequence.
-                if (this.elevator.activated) {
-                    if (this.elevator.countdown > 0) {
-                        this.elevator.countdown = Math.max(0, this.elevator.countdown - dt);
-                        this.ui.elevTimer.textContent = `FREIGHT GATE OPENING: ${this.elevator.countdown.toFixed(1)}s — SURVIVE!`;
-                        this.elevator.grindTimer -= dt;
-                        if (this.elevator.grindTimer <= 0) {
-                            this.elevator.grindTimer = 2.4;
-                            this.audio.playElevatorGrind(this.elevator.escapeZone.x, 1.8, this.elevator.escapeZone.z);
-                        }
-                    } else {
-                        this.elevator.openProgress = Math.min(1, this.elevator.openProgress + dt * 0.85);
-                        if (this.elevator.gate) this.elevator.gate.position.y = this.elevator.openProgress * 2.55;
-                        this.ui.elevTimer.textContent = 'FREIGHT GATE OPEN — ENTER ELEVATOR TO ESCAPE!';
-                        if (this.player.pos.distanceTo(this.elevator.escapeZone) < 1.95) this.triggerVictory();
-                    }
+            updateDistanceCull(dt) {
+                // Performance mode: anything more than ~30 m away (already lost in the fog) is not drawn at all
+                const perf = this.quality === 'PERFORMANCE';
+                this._cullT = (this._cullT || 0) - dt;
+                if (this._cullT > 0 && perf) return;
+                this._cullT = 0.2;
+                const cp = this.camera.position, R2 = 30 * 30, mon = this.monster && this.monster.root;
+                for (const o of this.scene.children) {
+                    if (o.isLight || o.isCamera || o === this.handRig || o === mon) continue;
+                    if (!perf) { if (o.userData._c) { o.visible = true; o.userData._c = false; } continue; }
+                    const g = o.geometry;
+                    if (g) { if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere && g.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z) > 6) continue; }
+                    const far = o.position.distanceToSquared(cp) > R2;
+                    if (far && o.visible) { o.visible = false; o.userData._c = true; }
+                    else if (!far && o.userData._c) { o.visible = true; o.userData._c = false; }
                 }
             }
 
             applyQualityPreset(preset) {
-                if (this.quality === 'PERFORMANCE' && this.renderStateCurr && this.restoreRenderState) this.restoreRenderState(this.renderStateCurr);
                 this.quality = preset;
-                const perfMode = preset === 'PERFORMANCE';
-                // A dark exponential mist conceals distant map sections before their
-                // Performance-mode visibility/culling boundary. Fog is a built-in
-                // material calculation, so it avoids adding another full-screen pass.
-                if (this.scene && this.scene.fog) {
-                    this.scene.fog.color.copy(perfMode ? this.performanceFogColor : this.defaultFogColor);
-                    this.scene.fog.density = perfMode ? this.performanceFogDensity : this.defaultFogDensity;
-                }
-                if (this.camera) {
-                    if (this.defaultCameraFar === undefined) this.defaultCameraFar = this.camera.far;
-                    this.camera.far = perfMode ? Math.min(this.defaultCameraFar, 42) : this.defaultCameraFar;
-                    this.camera.updateProjectionMatrix();
-                }
-                this.fixedStep = perfMode ? (1 / 15) : (1 / 30);
-                this.applyPerformanceLightBudget(perfMode);
-                this.applyPerformanceMaterialBudget(perfMode);
-                if (perfMode) {
-                    this.perfCullDistance = 23.0;
-                    this.updatePerformanceCulling(true);
-                } else if (this.perfCullEntries) {
-                    for (const e of this.perfCullEntries) e.object.visible = e.baseVisible;
-                }
-
-                // Performance gets a darker environmental profile: ambient fill and
-                // hemisphere bounce are reduced so the flashlight is necessary again.
-                if (this.ambientFill) this.ambientFill.intensity = perfMode ? 0.016 : 0.045;
-                if (this.hemisphereFill) this.hemisphereFill.intensity = perfMode ? 0.022 : 0.055;
-                if (this.flashCore) this.flashCore.castShadow = !perfMode;
-                if (this.renderer) {
-                    this.renderer.shadowMap.enabled = !perfMode;
-                    this.renderer.shadowMap.autoUpdate = !perfMode;
-                }
-                if (this.scene) this.scene.environment = perfMode ? null : (this.defaultEnvironment || null);
-                if (this.dustPoints) this.dustPoints.visible = !perfMode;
-                if (this.flickerLights) this.flickerLights.forEach(f => { if (f.shaft) f.shaft.visible = !perfMode; });
-                if (this.wingFix) this.wingFix.forEach(f => { if (f.halo) f.halo.visible = !perfMode; });
-                this.simAccumulator = 0;
-                this.simTime = this.clock ? this.clock.elapsedTime : 0;
-                this.renderStatePrev = null;
-                this.renderStateCurr = null;
                 const dpr = window.devicePixelRatio || 1;
                 let resScale = 1.0;
                 let shadowSize = 2048;
                 let badge = 'DLSS4-RR';
 
                 if (preset === 'PERFORMANCE') {
-                    resScale = this.perfRenderScale || 0.32;
-                    shadowSize = 256;
-                    badge = 'ULTRA LOW';
+                    resScale = 0.32;
+                    shadowSize = 1024;
+                    badge = 'DLSS4-PERF';
                 } else if (preset === 'ULTRA') {
                     resScale = Math.min(Math.max(dpr, 1.25), 1.5);
                     shadowSize = 4096;
                     badge = 'DLSS4-ULTRA';
                 } else {
-                    resScale = Math.min(dpr, 1.15);
+                    resScale = Math.max(0.6, dpr * 0.75);
                     shadowSize = 2048;
                     badge = 'DLSS4-RR';
                 }
 
                 this.resScale = resScale;
+                this.simTPS = preset === 'PERFORMANCE' ? 15 : 30;
+                this._dr = null;
+                {
+                    const aniso = preset === 'PERFORMANCE' ? 1 : (this.maxAnisoHW || 16);
+                    if (this.maxAniso !== aniso) {
+                        this.maxAniso = aniso;
+                        const keys = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'bumpMap', 'aoMap', 'emissiveMap'];
+                        this.scene.traverse(o => [].concat(o.material || []).forEach(mt => keys.forEach(k => {
+                            const tx = mt[k]; if (tx && tx.anisotropy !== aniso) { tx.anisotropy = aniso; tx.needsUpdate = true; }
+                        })));
+                    }
+                }
+                this.applyPerfLights();
                 if (this.ui.dlssBadge) this.ui.dlssBadge.textContent = badge;
-                if (this.postMat) this.postMat.uniforms.uSharpness.value = preset === 'PERFORMANCE' ? 0.0 : this.sharpness;
-                if (this.rcasMat) this.rcasMat.uniforms.uStrength.value = Math.min(0.70, this.sharpness * 0.48);
-                this.hasPrevViewProjection = false;
-                this.historyValid = false;
 
                 // Update Flashlight Shadow Map Resolution Safely
                 if (this.flashCore && this.flashCore.shadow.mapSize.x !== shadowSize) {
@@ -6615,15 +6084,10 @@
             onResize() {
                 const w = Math.max(320, window.innerWidth);
                 const h = Math.max(240, window.innerHeight);
-                const perf = this.quality === 'PERFORMANCE';
-                const renderRatio = perf ? (this.perfRenderScale || 0.48) : (this.resScale || 1.0);
-                const rw = Math.max(perf ? 180 : 320, Math.floor(w * renderRatio));
-                const rh = Math.max(perf ? 120 : 240, Math.floor(h * renderRatio));
-                const outW = Math.max(320, w);
-                const outH = Math.max(240, h);
+                const scale = this.resScale || 1.0;
+                const rw = Math.max(160, Math.floor(w * scale));
+                const rh = Math.max(90, Math.floor(h * scale));
 
-                // Canvas output stays at CSS resolution; Performance dynamically reduces
-                // only the 3D scene target and performs a single hardware-bilinear upscale.
                 this.renderer.setPixelRatio(1);
                 this.renderer.setSize(w, h, false);
                 this.camera.aspect = w / h;
@@ -6632,11 +6096,8 @@
                 this.rtScene.setSize(rw, rh);
                 this.rtHistoryA.setSize(rw, rh);
                 this.rtHistoryB.setSize(rw, rh);
-                this.rtBodycamLow.setSize(rw, rh);
-                this.rtFSRFull.setSize(outW, outH);
-                if (this.rtPerfScene) this.rtPerfScene.setSize(rw, rh);
-                const bw = Math.max(90, rw >> 1);
-                const bh = Math.max(60, rh >> 1);
+                const bw = Math.max(160, rw >> 1);
+                const bh = Math.max(90, rh >> 1);
                 this.rtBloomA.setSize(bw, bh);
                 this.rtBloomB.setSize(bw, bh);
                 this.rtSSAOA.setSize(bw, bh);
@@ -6646,23 +6107,18 @@
                 this.ssaoMat.uniforms.uAspect.value = this.camera.aspect;
                 this.ssaoMat.uniforms.uTanHalfFov.value = Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5));
                 this.ssaoBlurMat.uniforms.uRes.value.set(bw, bh);
+
                 this.tempMat.uniforms.uRes.value.set(rw, rh);
                 this.bloomExtMat.uniforms.uRes.value.set(bw, bh);
                 this.bloomBlurMat.uniforms.uRes.value.set(bw, bh);
                 this.postMat.uniforms.uRes.value.set(rw, rh);
-                this.fsrStyleMat.uniforms.uInputSize.value.set(rw, rh);
-                this.rcasMat.uniforms.uInvSize.value.set(1 / outW, 1 / outH);
                 this.historyValid = false;
-                this.hasPrevViewProjection = false;
             }
 
             // =================================================================
             // SESSION STATE MACHINE (START / PAUSE / RESET / VICTORY / DEATH)
             // =================================================================
             resetSession() {
-                this.historyValid = false;
-                this.hasPrevViewProjection = false;
-                this.simAccumulator = 0;
                 const startP = gridToWorld(10, 19);
                 this.player.pos.set(startP.x, 0, startP.z);
                 this.player.moveVelocity.set(0, 0, 0);
@@ -6689,6 +6145,7 @@
                 this.player.breakersDone = 0;
                 this.lives = 3;
                 setLivesHud(3);
+                this.player.planks = 9;
 
                 // Reset Breakers
                 this.breakers.forEach(b => {
@@ -6700,14 +6157,12 @@
 
                 // Reset Doors
                 this.doors.forEach(d => {
+                    if (d.plankMeshes) { d.plankMeshes.forEach(q => q.parent && q.parent.remove(q)); d.plankMeshes = []; d.boards = 0; }
                     d.isOpen = false;
                     d.angle = 0;
                     d.angularVelocity = 0;
                     d.targetAngle = 0;
                     d.moving = false;
-                    d.boardCount = 0;
-                    d.breakTimer = 0;
-                    if (d.boardPlanks) d.boardPlanks.forEach(plank => { plank.visible = false; });
                     d.pivot.rotation.y = 0;
                 });
 
@@ -6775,6 +6230,7 @@
                 this.player.breakersDone = done;
                 const f = EXTRA_WAYPOINTS[EXTRA_WAYPOINTS.length - 1], far = gridToWorld(f[0], f[1]);
                 this.monster.pos.set(far.x, 0, far.z);
+                if (this.monster.prevPos) this.monster.prevPos.copy(this.monster.pos);
                 this.monster.root.position.copy(this.monster.pos);
                 this.startGame();
                 this.updateObjectiveUI();
@@ -6919,14 +6375,10 @@
                     consider(this.elevator.buttonPos, 2.5, 0.50, { type: 'ELEVATOR', label, obj: this.elevator });
                 }
 
-                // Steel doors can be reinforced with three visible timber boards.
+                // Steel Doors
                 for (const d of this.doors) {
-                    let label;
-                    if (d.isOpen) label = '[LMB / E] CLOSE STEEL DOOR';
-                    else if (d.boardCount >= 3) label = '[B] BARRICADE SECURED • [E] REMOVE';
-                    else if (d.boardCount > 0) label = `[B] ADD BOARD (${d.boardCount}/3) • [E] REMOVE`;
-                    else label = '[LMB / E] OPEN • [B] BOARD UP (0/3)';
-                    consider(d.center, 2.5, 0.50, { type: 'DOOR', label, obj: d });
+                    if (d.boards) continue;
+                    consider(d.center, 2.5, 0.50, { type: 'DOOR', label: d.isOpen ? '[LMB / E] CLOSE STEEL DOOR' : '[LMB / E] OPEN STEEL DOOR', obj: d });
                 }
 
                 // Hideable Lockers
@@ -6943,7 +6395,6 @@
 
                 if (target.type === 'BREAKER') {
                     const b = target.obj;
-                    this.handActionTime = 0.30;
                     b.done = true;
                     b.leverPivot.rotation.x = -0.62;
                     b.ledMat.color.setRGB(0.25, 3.2, 0.65);
@@ -6979,17 +6430,7 @@
                     this.showToast('FREIGHT GATE OPENING — SURVIVE FOR 12 SECONDS!');
                 } else if (target.type === 'DOOR') {
                     const d = target.obj;
-                    if (d.boardCount > 0 && !d.isOpen) {
-                        d.boardCount = 0;
-                        d.breakTimer = 0;
-                        d.boardPlanks.forEach(plank => { plank.visible = false; });
-                        this.handActionTime = 0.34;
-                        this.showToast('BARRICADE REMOVED — PRESS [E] AGAIN TO OPEN THE DOOR');
-                        this.audio.playMetalBang(d.center.x, 1.25, d.center.z, 0.36);
-                        return;
-                    }
                     d.isOpen = !d.isOpen;
-                    this.handActionTime = 0.32;
                     d.targetAngle = d.isOpen ? Math.PI * 0.56 : 0;
                     d.angularVelocity += d.isOpen ? 0.035 : -0.025;
                     this.audio.playDoorCreak(d.center.x, 1.4, d.center.z);
@@ -7019,41 +6460,6 @@
                     this.audio.playMetalBang(l.pos.x, 1.3, l.pos.z, 0.35);
                     this.audio.setLockerMuffle(false);
                 }
-            }
-
-            tryBoardDoor() {
-                if (this.state !== 'PLAYING' || this.player.hidingLocker) return;
-                const camDir = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
-                let best = null, bestScore = Infinity;
-                for (const d of this.doors) {
-                    const to = d.center.clone().sub(this.camera.position);
-                    const distance = to.length();
-                    if (distance > 2.65) continue;
-                    const facing = to.normalize().dot(camDir);
-                    if (facing < 0.22) continue;
-                    const score = distance - facing * 0.6;
-                    if (score < bestScore) { bestScore = score; best = d; }
-                }
-                if (!best) {
-                    this.showToast('MOVE CLOSER AND FACE A STEEL DOOR TO BOARD IT');
-                    return;
-                }
-                if (best.isOpen || best.angle > 0.12) {
-                    this.showToast('CLOSE THE DOOR BEFORE BOARDING IT');
-                    return;
-                }
-                if (best.boardCount >= 3) {
-                    this.showToast('BARRICADE SECURED — PRESS [E] TO REMOVE IT');
-                    return;
-                } else {
-                    best.boardPlanks[best.boardCount].visible = true;
-                    best.boardCount++;
-                    best.breakTimer = 0;
-                    this.showToast(`BOARD SECURED (${best.boardCount}/3) — ${3 - best.boardCount} LEFT`);
-                }
-                this.handActionTime = 0.42;
-                this.audio.playMetalBang(best.center.x, 1.25, best.center.z, 0.38);
-                this.player.noise = Math.max(this.player.noise, 0.62);
             }
 
             // =================================================================
@@ -7211,8 +6617,6 @@
                 if (Math.abs(attemptedZ) > 0.0001 && Math.abs(p.pos.z - beforeMove.z) < Math.abs(attemptedZ) * 0.2) p.moveVelocity.z = 0;
                 const actualSpeed = p.moveVelocity.length();
                 const movingNow = actualSpeed > 0.12;
-                p.walkBlend += ((movingNow ? 1 : 0) - p.walkBlend) * Math.min(1, 9 * dt);
-                p.sprintBlend += ((wantsSprint ? 1 : 0) - p.sprintBlend) * Math.min(1, 6 * dt);
 
                 // Corner Leaning [Q / E]
                 let targetLean = 0;
@@ -7304,27 +6708,25 @@
                 this.handRig.visible = !p.hidingLocker && this.state === 'PLAYING';
                 this.handRig.position.copy(cam.position);
                 this.handRig.quaternion.slerp(cam.quaternion, Math.min(1, 18 * dt));
-
-                // First-person character animation: the sleeve and gloved grip react to gait,
-                // sprinting, crouching, breathing and door interactions rather than floating rigidly.
-                if (this.handHolder && this.handHolderBase) {
-                    const gait = p.bobTimer;
-                    const walk = p.walkBlend || 0;
-                    const sprint = p.sprintBlend || 0;
-                    const breath = p.holdingBreath ? 0 : Math.sin(t * 1.55) * 0.003;
-                    const action = this.handActionTime > 0 ? Math.sin((1 - this.handActionTime / 0.42) * Math.PI) : 0;
-                    this.handActionTime = Math.max(0, this.handActionTime - dt);
-                    const crouchDrop = p.crouching ? 0.018 : 0;
-                    this.handHolder.position.set(
-                        this.handHolderBase.x + Math.cos(gait * 0.5) * 0.018 * walk + action * 0.045,
-                        this.handHolderBase.y + breath + Math.abs(Math.sin(gait * 0.5)) * 0.022 * walk - crouchDrop - sprint * 0.012,
-                        this.handHolderBase.z - sprint * 0.025 - action * 0.055
-                    );
-                    this.handHolder.rotation.set(
-                        0.06 + Math.sin(gait) * 0.035 * walk - action * 0.16,
-                        -0.08 + Math.sin(gait * 0.5) * 0.025 * walk,
-                        0.04 + Math.sin(gait * 0.5) * 0.045 * walk - p.lean * 0.055 + sprint * 0.025
-                    );
+                {
+                    const hh = this.handHolder, ap = this.armAnim || (this.armAnim = { last: p.flashlightOn, press: 0, hammer: 0, pos: cam.position.clone(), mv: 0, ph: 0 });
+                    const spd = Math.hypot(cam.position.x - ap.pos.x, cam.position.z - ap.pos.z) / Math.max(dt, 1e-3);
+                    ap.pos.copy(cam.position);
+                    ap.mv += (Math.min(1, spd / 2.4) - ap.mv) * Math.min(1, 6 * dt);
+                    const sprint = Math.min(1, Math.max(0, (spd - 2.8) / 1.4));
+                    ap.ph += dt * (4.2 + spd * 1.9);
+                    if (p.flashlightOn !== ap.last) { ap.last = p.flashlightOn; ap.press = 1; }
+                    ap.press = Math.max(0, ap.press - dt * 5); ap.hammer = Math.max(0, ap.hammer - dt * 4.5);
+                    const b = ap.mv * (1 + sprint * 0.9), br = Math.sin(t * 1.7) * 0.0025;
+                    if (hh) {
+                        hh.position.set(0.24 + Math.sin(ap.ph * 0.5) * 0.013 * b,
+                            -0.22 - Math.abs(Math.sin(ap.ph * 0.5)) * 0.02 * b + br - ap.press * 0.004 - ap.hammer * 0.05,
+                            -0.34 + Math.cos(ap.ph) * 0.012 * b - sprint * 0.03 - ap.hammer * 0.1);
+                        hh.rotation.set(0.06 + Math.sin(ap.ph * 0.5) * 0.035 * b + br * 6 - ap.hammer * 0.7 + sprint * 0.06,
+                            -0.08 + Math.cos(ap.ph * 0.5) * 0.02 * b,
+                            0.04 + Math.cos(ap.ph * 0.5) * 0.03 * b + Math.sin(t * 0.9) * 0.004);
+                    }
+                    if (this.thumbGrp) { this.thumbGrp.position.y = -0.007 * ap.press; this.thumbGrp.rotation.x = 0.16 * ap.press; }
                 }
 
                 const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.handRig.quaternion);
@@ -7339,13 +6741,10 @@
                 this.flashCore.position.copy(origin);
                 this.flashCore.target.position.copy(origin).addScaledVector(forward, 10);
                 this.flashSpill.position.copy(origin);
-                const perfMode = this.quality === 'PERFORMANCE';
-                // Preserve a useful focused beam while reducing the broad fill that
-                // otherwise makes the whole room look illuminated.
-                this.flashCore.intensity = (perfMode ? 7.0 : 6.2) * torchFactor;
-                this.flashSpill.intensity = (perfMode ? 0.30 : 0.48) * torchFactor;
-                this.volCone.visible = !perfMode && torchFactor > 0.05;
-                this.volConeMat.uniforms.uIntensity.value = perfMode ? 0.0 : 0.028 * torchFactor;
+                this.flashCore.intensity = 6.2 * torchFactor;
+                this.flashSpill.intensity = 0.48 * torchFactor;
+                this.volCone.visible = torchFactor > 0.05;
+                this.volConeMat.uniforms.uIntensity.value = 0.028 * torchFactor;
                 this.torchLensMat.color.setRGB(2.6 * torchFactor + 0.06, 2.3 * torchFactor + 0.06, 1.85 * torchFactor + 0.06);
 
                 // Active IR Illuminator
@@ -7354,7 +6753,7 @@
                 this.irLight.intensity = p.nightVision ? 2.4 : 0.0;
 
                 // Subtle Color-Aware Dual-Bounce Raycasted Flashlight GI (keeps shadows pitch-black!)
-                if (!perfMode && torchFactor > 0.05 && this.worldMeshesForRay.length > 0) {
+                if (torchFactor > 0.05 && this.worldMeshesForRay.length > 0) {
                     this.raycaster.set(origin, forward);
                     this.raycaster.far = 16;
                     const hits = this.raycaster.intersectObjects(this.worldMeshesForRay, false);
@@ -7394,10 +6793,6 @@
             }
 
             updateLightingAndEvents(dt, t) {
-                if (this.quality === 'PERFORMANCE') {
-                    this.updatePerformanceLightingAndEvents(dt, t);
-                    return;
-                }
                 this.updateWingLights(dt);
                 // Heavy fire doors use a damped hinge spring: slow initial movement,
                 // mechanical momentum, then a firm controlled stop instead of a linear tween.
@@ -7472,9 +6867,8 @@
                     } else if (fl.type === 'fire') {
                         mul = 0.72 + 0.28 * Math.sin(t * 11 + fl.phase) + 0.14 * Math.sin(t * 23);
                     }
-                    const perfDarkScale = this.quality === 'PERFORMANCE' ? 0.58 : 1.0;
-                    fl.light.intensity = fl.baseIntensity * mul * perfDarkScale;
-                    fl.bulbMat.color.copy(fl.hdrColor).multiplyScalar((0.35 + 0.65 * mul) * (this.quality === 'PERFORMANCE' ? 0.55 : 1.0));
+                    fl.light.intensity = fl.baseIntensity * mul;
+                    fl.bulbMat.color.copy(fl.hdrColor).multiplyScalar(0.35 + 0.65 * mul);
                     fl.shaftMat.uniforms.uOpacity.value = fl.baseShaftOp * mul;
 
                     if (fl.type === 'fluo') {
@@ -7487,7 +6881,7 @@
                 // Furnace Fire Flicker
                 if (this.furnaceLight) {
                     const fFlick = 0.75 + 0.25 * Math.sin(t * 14.5) + 0.16 * Math.cos(t * 27.3);
-                    this.furnaceLight.intensity = 2.25 * fFlick * (this.quality === 'PERFORMANCE' ? 0.62 : 1.0);
+                    this.furnaceLight.intensity = 2.25 * fFlick;
                     this.furnaceFireMat.color.setRGB(3.6 * fFlick, 0.92 * fFlick, 0.12 * fFlick);
                 }
 
@@ -7628,6 +7022,22 @@
             // SPECIMEN 09 PREDATOR AI (PATROL -> INVESTIGATE -> CHASE -> SNIFF)
             // =================================================================
             updateSpecimen09(dt, t) {
+                const m = this.monster, STEP = 1 / (this.simTPS || 30);
+                if (!m.prevPos) { m.prevPos = m.pos.clone(); m.prevYaw = m.yaw; this._monAcc = 0; }
+                this._monAcc += dt;
+                for (let n = 0; this._monAcc >= STEP && n < 4; n++) {
+                    m.prevPos.copy(m.pos); m.prevYaw = m.yaw;
+                    this.simSpecimen09(STEP, t);
+                    this._monAcc -= STEP;
+                }
+                if (this._monAcc > STEP) this._monAcc = 0;
+                const a = this._monAcc / STEP;
+                m.root.position.lerpVectors(m.prevPos, m.pos, a);
+                let dy = m.yaw - m.prevYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+                m.root.rotation.y = m.prevYaw + dy * a;
+            }
+
+            simSpecimen09(dt, t) {
                 const m = this.monster;
                 const p = this.player;
                 const distToPlayer = m.pos.distanceTo(p.pos);
@@ -7735,22 +7145,21 @@
                     }
                 }
 
-                // Specimen 09 has to batter through each board before it can force a door open.
+                // Monster Automatically Opens Doors in its Path
                 for (const door of this.doors) {
-                    if (door.isOpen || m.pos.distanceTo(door.center) >= 1.9) continue;
-                    if (door.boardCount > 0) {
-                        door.breakTimer += dt;
-                        if (door.breakTimer >= 1.9) {
-                            door.breakTimer = 0;
-                            door.boardCount = Math.max(0, door.boardCount - 1);
-                            if (door.boardPlanks[door.boardCount]) door.boardPlanks[door.boardCount].visible = false;
-                            this.audio.playMetalBang(door.center.x, 1.55, door.center.z, 0.82);
-                            if (door.boardCount === 0) {
-                                door.isOpen = true;
-                                door.targetAngle = Math.PI * 0.62;
-                            }
+                    if (!door.isOpen && door.boards > 0 && m.pos.distanceTo(door.center) < 2.3) {
+                        // Boarded: he cannot pass, so he stands off and tears the planks down one at a time
+                        const away = m.pos.clone().sub(door.center); away.y = 0;
+                        if (away.length() < 1.5) { away.setLength(1.5); m.pos.set(door.center.x + away.x, m.pos.y, door.center.z + away.z); }
+                        door.breakT = (door.breakT || 0) + dt;
+                        if (door.breakT > 1.3) {
+                            door.breakT = 0; door.boards--;
+                            const pl = door.plankMeshes.pop(); if (pl && pl.parent) pl.parent.remove(pl);
+                            this.audio.playMetalBang(door.center.x, 1.4, door.center.z, 0.9);
                         }
-                    } else {
+                        continue;
+                    }
+                    if (!door.isOpen && m.pos.distanceTo(door.center) < 1.9) {
                         door.isOpen = true;
                         door.targetAngle = Math.PI * 0.62;
                         this.audio.playMetalBang(door.center.x, 1.4, door.center.z, 0.72);
@@ -7925,13 +7334,11 @@
                 }
 
                 // Smooth FPS Counter
-                this.fpsSmooth = this.fpsSmooth * 0.92 + (1 / Math.max(0.001, this.frameDelta || dt)) * 0.08;
+                this.fpsSmooth = this.fpsSmooth * 0.92 + (1 / Math.max(0.001, dt)) * 0.08;
                 this.fpsTimer += dt;
                 if (this.fpsTimer >= 0.25) {
                     this.fpsTimer = 0;
-                    if (this.ui.fps) this.ui.fps.textContent = this.quality === 'PERFORMANCE'
-                        ? `${Math.round(this.fpsSmooth)} FPS · ${this.perfDrawCalls || 0} draws`
-                        : `${Math.round(this.fpsSmooth)} FPS`;
+                    if (this.ui.fps) this.ui.fps.textContent = `${Math.round(this.fpsSmooth)} FPS`;
                 }
             }
 
@@ -7939,26 +7346,6 @@
             // MULTI-PASS DLSS 4 RENDERING PIPELINE
             // =================================================================
             renderPipeline(dt, t) {
-                if (this.quality === 'PERFORMANCE') {
-                    // MAX-FPS path: no shadow maps, SSAO, temporal history, bloom,
-                    // multi-tap FSR, chromatic blur or full-screen motion-smear passes.
-                    // The scene is rendered small once, then enlarged with one bilinear sample.
-                    this.renderer.setRenderTarget(this.rtPerfScene);
-                    this.renderer.render(this.scene, this.camera);
-                    this.perfDrawCalls = this.renderer.info.render.calls;
-                    this.perfTriangles = this.renderer.info.render.triangles;
-
-                    const uniforms = this.perfOutputMat.uniforms;
-                    uniforms.tDiffuse.value = this.rtPerfScene.texture;
-                    const nv = this.player && this.player.nightVision ? 1.0 : 0.0;
-                    uniforms.uNightVision.value += (nv - uniforms.uNightVision.value) * Math.min(1, 9 * dt);
-                    uniforms.uPanic.value = this.player ? this.player.panic : 0.0;
-                    uniforms.uExposure.value = 0.82;
-                    this.renderer.setRenderTarget(null);
-                    this.renderer.render(this.perfOutputScene, this.postCamera);
-                    return;
-                }
-
                 // Smooth Night Vision Transition & Glitch Decay
                 const targetNV = this.player.nightVision ? 1.0 : 0.0;
                 this.postMat.uniforms.uNightVision.value += (targetNV - this.postMat.uniforms.uNightVision.value) * Math.min(1, 9 * dt);
@@ -8006,40 +7393,23 @@
                     this.postMat.uniforms.uUseSSAO.value = 0.0;
                 }
 
-                // Pass 1: depth-reprojected temporal reuse, Performance preset only.
-                // Gameplay is already rendered at browser refresh rate using interpolated
-                // state, so this is conservative temporal reconstruction, not fake-frame
-                // generation. It corrects camera motion for static scenery; neighborhood
-                // clipping limits trails from moving props and the monster.
-                this.camera.updateMatrixWorld(true);
-                this.currViewProjection.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
-                this.invViewProjection.copy(this.currViewProjection).invert();
+                // Pass 1: Temporal Reconstruction with Motion-Adaptive Blend (zero ghosting on fast turns)
                 const camMove = this.camera.position.distanceTo(this.prevCamPos);
                 const camRot  = 1.0 - Math.abs(this.camera.quaternion.dot(this.prevCamQuat));
-                const legacyMotion = Math.min(1, camMove * 6.0 + camRot * 38.0);
-                const perfMotion = Math.min(1, camMove * 2.5 + camRot * 22.0);
-                const perfTemporal = this.quality === 'PERFORMANCE' && this.hasDepthTex && this.hasPrevViewProjection;
-                const blend = this.quality === 'PERFORMANCE'
-                    ? (perfTemporal ? Math.max(0.0, 0.34 * (1.0 - perfMotion * 0.70)) : 0.0)
-                    : (this.historyValid ? Math.max(0.0, 0.74 * (1.0 - legacyMotion)) : 0.0);
+                const motion = Math.min(1, camMove * 6.0 + camRot * 38.0);
+                const blend = this.historyValid ? Math.max(0.0, 0.74 * (1.0 - motion)) : 0.0;
 
                 const readHist  = this.historyIndex === 0 ? this.rtHistoryA : this.rtHistoryB;
                 const writeHist = this.historyIndex === 0 ? this.rtHistoryB : this.rtHistoryA;
                 this.tempMat.uniforms.tCurrent.value = this.rtScene.texture;
                 this.tempMat.uniforms.tHistory.value = readHist.texture;
-                this.tempMat.uniforms.tDepth.value = this.rtScene.depthTexture || this.rtScene.texture;
                 this.tempMat.uniforms.uBlend.value = blend;
-                this.tempMat.uniforms.uReproject.value = this.quality === 'PERFORMANCE' && this.hasDepthTex ? 1.0 : 0.0;
-                this.tempMat.uniforms.uInvViewProjection.value.copy(this.invViewProjection);
-                this.tempMat.uniforms.uPrevViewProjection.value.copy(this.prevViewProjection);
 
                 this.renderer.setRenderTarget(writeHist);
                 this.renderer.render(this.tempScene, this.postCamera);
 
                 this.prevCamPos.copy(this.camera.position);
                 this.prevCamQuat.copy(this.camera.quaternion);
-                this.prevViewProjection.copy(this.currViewProjection);
-                this.hasPrevViewProjection = true;
                 this.historyIndex = 1 - this.historyIndex;
                 this.historyValid = true;
 
@@ -8059,51 +7429,38 @@
                 this.renderer.setRenderTarget(this.rtBloomA);
                 this.renderer.render(this.bloomBlurScene, this.postCamera);
 
-                // Pass 3: bodycam tone map / optics. Performance writes at 75% resolution,
-                // then reconstructs to the full canvas buffer; other presets render direct.
+                // Pass 3: Final RCAS Sharpening + ACES Tone Mapping + Axon Body 3 Optics -> Screen
                 this.postMat.uniforms.tDiffuse.value = writeHist.texture;
                 this.postMat.uniforms.tBloom.value = this.rtBloomA.texture;
-                if (this.quality === 'PERFORMANCE') {
-                    this.postMat.uniforms.uSharpness.value = 0.0; // sharpening moves to RCAS stage
-                    this.renderer.setRenderTarget(this.rtBodycamLow);
-                    this.renderer.render(this.postScene, this.postCamera);
-
-                    // EASU-style edge-directed spatial reconstruction.
-                    this.fsrStyleMat.uniforms.tDiffuse.value = this.rtBodycamLow.texture;
-                    this.renderer.setRenderTarget(this.rtFSRFull);
-                    this.renderer.render(this.fsrStyleScene, this.postCamera);
-
-                    // RCAS-style contrast-adaptive sharpening at final output resolution.
-                    this.rcasMat.uniforms.tDiffuse.value = this.rtFSRFull.texture;
-                    this.renderer.setRenderTarget(null);
-                    this.renderer.render(this.rcasScene, this.postCamera);
-                } else {
-                    this.postMat.uniforms.uSharpness.value = this.sharpness;
-                    this.renderer.setRenderTarget(null);
-                    this.renderer.render(this.postScene, this.postCamera);
-                }
+                this.renderer.setRenderTarget(null);
+                this.renderer.render(this.postScene, this.postCamera);
             }
 
             // =================================================================
-            // FIXED-TICK SIMULATION + INTERPOLATED RENDERING
+            // MAIN ANIMATION LOOP
             // =================================================================
-            updateSimulation(dt, t) {
+            animate() {
+                requestAnimationFrame(() => this.animate());
+                const dt = Math.min(0.05, this.clock.getDelta());
+                const t = this.clock.elapsedTime;
+
                 if (this.state === 'PLAYING') {
                     this.playTime += dt;
                     this.updatePlayer(dt, t);
                     this.updateFlashlightAndGI(dt, t);
                     this.updateLightingAndEvents(dt, t);
-                    if (this.quality !== 'PERFORMANCE') {
-                        this.updateEnvironmentalRealism(dt, t);
-                        this.updateBloodLens(dt);
-                    }
+                    this.updateEnvironmentalRealism(dt, t);
                     this.updateSpecimen09(dt, t);
+                    this.updateBloodLens(dt);
+                    this.updateDynamicRes(dt);
+                    this.updateDistanceCull(dt);
                     this.audio.updateListener(this.camera);
 
                     if (t - this.audio.lastAmbient > 8.5 + Math.random() * 7.5) {
                         this.audio.lastAmbient = t;
                         this.audio.playRandomAmbient(this.player.pos.x, this.player.pos.z);
                     }
+                    this.updateHUD(dt);
                 } else if (this.state === 'DEATH_SEQ') {
                     this.deathTimer += dt;
                     this.handRig.visible = false;
@@ -8114,9 +7471,11 @@
                     this.monster.jaw.rotation.x = 0.78 + Math.sin(t * 32) * 0.14;
 
                     if (this.deathTimer < 0.85) {
+                        // Violent grab shake looking straight into Specimen 09's face
                         this.camera.lookAt(this.monster.pos.x, 1.92, this.monster.pos.z);
                         this.camera.rotation.z = Math.sin(t * 42) * 0.28;
                     } else {
+                        // Bodycam torn off vest and tumbles onto wet floor tiles
                         this.deathCam.vel.y -= 11.0 * dt;
                         this.deathCam.pos.addScaledVector(this.deathCam.vel, dt);
                         if (this.deathCam.pos.y < 0.14) {
@@ -8144,159 +7503,13 @@
                         this.audio.setTinnitus(0);
                     }
                 } else if (this.state === 'INTRO') {
+                    // Subtle live subterranean preview behind the evidence screen
                     const p = gridToWorld(10, 15);
                     this.camera.position.set(p.x + Math.sin(t * 0.25) * 0.6, 1.68, p.z);
                     this.camera.lookAt(p.x, 1.55, p.z - 8);
                     this.updateLightingAndEvents(dt, t);
                 }
-            }
 
-            captureRenderState() {
-                const v3 = v => v ? v.clone() : null;
-                const q4 = q => q ? q.clone() : null;
-                return {
-                    cameraPosition: v3(this.camera.position), cameraQuaternion: q4(this.camera.quaternion),
-                    monsterPosition: this.monster.root ? v3(this.monster.root.position) : null,
-                    monsterQuaternion: this.monster.root ? q4(this.monster.root.quaternion) : null,
-                    doorAngles: this.doors.map(d => d.pivot.rotation.y),
-                    handPosition: this.handRig ? v3(this.handRig.position) : null,
-                    handQuaternion: this.handRig ? q4(this.handRig.quaternion) : null,
-                    holderPosition: this.handHolder ? v3(this.handHolder.position) : null,
-                    holderQuaternion: this.handHolder ? q4(this.handHolder.quaternion) : null,
-                    flashPosition: this.flashCore ? v3(this.flashCore.position) : null,
-                    flashTarget: this.flashCore ? v3(this.flashCore.target.position) : null,
-                    irPosition: this.irLight ? v3(this.irLight.position) : null,
-                    irTarget: this.irLight ? v3(this.irLight.target.position) : null
-                };
-            }
-
-            restoreRenderState(state) {
-                if (!state) return;
-                this.camera.position.copy(state.cameraPosition);
-                this.camera.quaternion.copy(state.cameraQuaternion);
-                if (state.monsterPosition && this.monster.root) {
-                    this.monster.root.position.copy(state.monsterPosition);
-                    this.monster.root.quaternion.copy(state.monsterQuaternion);
-                }
-                this.doors.forEach((d, i) => { if (state.doorAngles[i] !== undefined) d.pivot.rotation.y = state.doorAngles[i]; });
-                if (state.handPosition && this.handRig) {
-                    this.handRig.position.copy(state.handPosition);
-                    this.handRig.quaternion.copy(state.handQuaternion);
-                }
-                if (state.holderPosition && this.handHolder) {
-                    this.handHolder.position.copy(state.holderPosition);
-                    this.handHolder.quaternion.copy(state.holderQuaternion);
-                }
-                if (state.flashPosition && this.flashCore) {
-                    this.flashCore.position.copy(state.flashPosition);
-                    this.flashCore.target.position.copy(state.flashTarget);
-                }
-                if (state.irPosition && this.irLight) {
-                    this.irLight.position.copy(state.irPosition);
-                    this.irLight.target.position.copy(state.irTarget);
-                }
-            }
-
-            interpolateRenderState(alpha) {
-                const a = this.renderStatePrev, b = this.renderStateCurr;
-                if (!a || !b) return;
-                this.camera.position.lerpVectors(a.cameraPosition, b.cameraPosition, alpha);
-                this.camera.quaternion.copy(a.cameraQuaternion).slerp(b.cameraQuaternion, alpha);
-                if (a.monsterPosition && b.monsterPosition && this.monster.root) {
-                    this.monster.root.position.lerpVectors(a.monsterPosition, b.monsterPosition, alpha);
-                    this.monster.root.quaternion.copy(a.monsterQuaternion).slerp(b.monsterQuaternion, alpha);
-                }
-                this.doors.forEach((d, i) => {
-                    if (a.doorAngles[i] !== undefined && b.doorAngles[i] !== undefined)
-                        d.pivot.rotation.y = THREE.MathUtils.lerp(a.doorAngles[i], b.doorAngles[i], alpha);
-                });
-                if (a.handPosition && b.handPosition && this.handRig) {
-                    this.handRig.position.lerpVectors(a.handPosition, b.handPosition, alpha);
-                    this.handRig.quaternion.copy(a.handQuaternion).slerp(b.handQuaternion, alpha);
-                }
-                if (a.holderPosition && b.holderPosition && this.handHolder) {
-                    this.handHolder.position.lerpVectors(a.holderPosition, b.holderPosition, alpha);
-                    this.handHolder.quaternion.copy(a.holderQuaternion).slerp(b.holderQuaternion, alpha);
-                }
-                if (a.flashPosition && b.flashPosition && this.flashCore) {
-                    this.flashCore.position.lerpVectors(a.flashPosition, b.flashPosition, alpha);
-                    this.flashCore.target.position.lerpVectors(a.flashTarget, b.flashTarget, alpha);
-                }
-                if (a.irPosition && b.irPosition && this.irLight) {
-                    this.irLight.position.lerpVectors(a.irPosition, b.irPosition, alpha);
-                    this.irLight.target.position.lerpVectors(a.irTarget, b.irTarget, alpha);
-                }
-            }
-
-            animate() {
-                requestAnimationFrame(() => this.animate());
-                const rawDt = Math.max(0.001, this.clock.getDelta());
-                const dt = Math.min(0.05, rawDt);
-                this.frameDelta = rawDt;
-                const t = this.clock.elapsedTime;
-
-                if (this.quality === 'PERFORMANCE') {
-                    // Dynamic resolution: bias toward 30 FPS, lower scale quickly when
-                    // the Chromebook falls behind, and recover only in small increments.
-                    this.perfScaleSampleTime += Math.min(rawDt, 0.25);
-                    this.perfScaleSampleFrames++;
-                    if (this.perfScaleSampleTime >= 1.5) {
-                        const measuredFps = this.perfScaleSampleFrames / this.perfScaleSampleTime;
-                        let nextScale = this.perfRenderScale || 0.32;
-                        if (measuredFps < 22.0) nextScale = Math.max(this.perfMinRenderScale || 0.18, nextScale - 0.07);
-                        else if (measuredFps < 27.0) nextScale = Math.max(this.perfMinRenderScale || 0.18, nextScale - 0.04);
-                        else if (measuredFps > 38.0) nextScale = Math.min(0.42, nextScale + 0.015);
-                        if (Math.abs(nextScale - this.perfRenderScale) >= 0.009) {
-                            this.perfRenderScale = nextScale;
-                            this.onResize();
-                            if (this.ui.dlssBadge) this.ui.dlssBadge.textContent = `ULTRA LOW ${Math.round(nextScale * 100)}%`;
-                        }
-                        this.perfScaleSampleTime = 0;
-                        this.perfScaleSampleFrames = 0;
-                    }
-
-                    this.perfCullTimer += rawDt;
-                    if (this.perfCullTimer >= 0.5) {
-                        this.updatePerformanceCulling();
-                        this.perfCullTimer = 0;
-                    }
-                    // Restore the last authoritative simulation state before stepping;
-                    // interpolation is a render-only view and never feeds back into physics.
-                    if (!this.renderStateCurr) this.renderStateCurr = this.captureRenderState();
-                    this.simAccumulator = Math.min(this.simAccumulator + dt, this.fixedStep * 5);
-                    let steps = 0;
-                    while (this.simAccumulator >= this.fixedStep && steps < 3) {
-                        this.restoreRenderState(this.renderStateCurr);
-                        this.renderStatePrev = this.renderStateCurr;
-                        this.simTime += this.fixedStep;
-                        this.updateSimulation(this.fixedStep, this.simTime);
-                        this.renderStateCurr = this.captureRenderState();
-                        this.simAccumulator -= this.fixedStep;
-                        steps++;
-                    }
-                    this.interpolateRenderState(this.simAccumulator / this.fixedStep);
-                } else {
-                    // Quality and Ultra preserve their original variable-delta simulation.
-                    this.simAccumulator = 0;
-                    this.renderStatePrev = null;
-                    this.renderStateCurr = null;
-                    this.updateSimulation(dt, t);
-                }
-
-                // Throttle DOM layout, VU meter, and interactable scans on slow devices.
-                if (this.state === 'PLAYING') {
-                    if (this.quality !== 'PERFORMANCE') this.updateHUD(dt);
-                    else {
-                        this.perfHudTimer += rawDt;
-                        if (this.perfHudTimer >= 0.12) {
-                            this.updateHUD(this.perfHudTimer);
-                            this.perfHudTimer = 0;
-                        }
-                    }
-                }
-
-                // Render remains on every browser animation frame (60/120 Hz); only the
-                // Performance preset runs gameplay systems at a fixed 30 updates per second.
                 this.renderPipeline(dt, t);
             }
         }
