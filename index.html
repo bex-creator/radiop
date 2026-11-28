@@ -328,7 +328,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <span class="text-neutral-300 tracking-wider">RENDER PRESET</span>
                         <div class="flex flex-wrap gap-1.5">
-                            <button id="q-perf" class="px-2.5 py-1 rounded border text-[11px] tracking-wider cursor-pointer bg-neutral-900 border-neutral-600 text-neutral-300">MAX FPS // CHROMEBOOK</button>
+                            <button id="q-perf" class="px-2.5 py-1 rounded border text-[11px] tracking-wider cursor-pointer bg-neutral-900 border-neutral-600 text-neutral-300">ULTRA LOW // CHROMEBOOK</button>
                             <button id="q-qual" class="px-2.5 py-1 rounded border text-[11px] tracking-wider cursor-pointer bg-red-950/90 border-red-500 text-red-100 font-bold">DLSS 4 // QUALITY</button>
                             <button id="q-ultra" class="px-2.5 py-1 rounded border text-[11px] tracking-wider cursor-pointer bg-neutral-900 border-neutral-600 text-neutral-300">DLSS 4 // ULTRA (4K SHADOWS)</button>
                         </div>
@@ -2436,7 +2436,7 @@
                 tDiffuse: { value: null },
                 uNightVision: { value: 0.0 },
                 uPanic: { value: 0.0 },
-                uExposure: { value: 1.10 }
+                uExposure: { value: 0.82 }
             },
             vertexShader: FullscreenVert,
             fragmentShader: `
@@ -2452,6 +2452,9 @@
                     // Cheap Reinhard tone map in place of the expensive AgX bodycam grade.
                     c = c / (vec3(1.0) + max(c, vec3(0.0)));
                     c = pow(max(c, vec3(0.0)), vec3(0.45454545));
+                    // Low-key contrast curve: suppress lifted shadows without crushing
+                    // the flashlight hotspot and nearby illuminated detail.
+                    c = pow(max(c, vec3(0.0)), vec3(1.16));
                     float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
                     vec3 night = vec3(lum * 0.24, lum * 0.92, lum * 0.48);
                     c = mix(c, night, clamp(uNightVision, 0.0, 1.0));
@@ -3576,7 +3579,17 @@
                 // Timing & 3-Ray Multi-Bounce GI State
                 this.clock = new THREE.Clock();
                 this.fixedStep = 1 / 30;
-                this.perfRenderScale = 0.48;
+                this.perfRenderScale = 0.32;
+                this.perfMinRenderScale = 0.18;
+                this.perfCullDistance = 23.0;
+                this.perfCullEntries = [];
+                this.perfCullTimer = 0;
+                this.perfHudTimer = 0;
+                this.perfDrawCalls = 0;
+                this.perfTriangles = 0;
+                this.perfSimMs = 0;
+                this.perfRenderMs = 0;
+                this.perfLightVisibility = null;
                 this.perfScaleSampleTime = 0;
                 this.perfScaleSampleFrames = 0;
                 this.frameDelta = 1 / 60;
@@ -3618,6 +3631,7 @@
                 this.buildFirstPersonFlashlightRig();
                 this.buildSpecimen09();
                 this.buildAtmosphericDust();
+                this.preparePerformanceCulling();
                 this.bindEvents();
                 this.applyQualityPreset(this.quality);
                 this.resetSession();
@@ -3686,9 +3700,13 @@
                 this.camera = new THREE.PerspectiveCamera(101, window.innerWidth / window.innerHeight, 0.06, 55);
                 this.scene.add(this.camera);
 
-                // Near-zero subterranean ambient so shadows are genuinely terrifying & pitch-black
-                this.scene.add(new THREE.AmbientLight(0x050a0c, 0.045));
-                this.scene.add(new THREE.HemisphereLight(0x0c1418, 0x050303, 0.055));
+                // Near-zero subterranean ambient so shadows are genuinely terrifying & pitch-black.
+                // Keep references so Performance can use a darker low-light profile without
+                // changing the cinematic presets.
+                this.ambientFill = new THREE.AmbientLight(0x050a0c, 0.045);
+                this.hemisphereFill = new THREE.HemisphereLight(0x0c1418, 0x050303, 0.055);
+                this.scene.add(this.ambientFill);
+                this.scene.add(this.hemisphereFill);
 
                 // Create Multi-Pass HDR Render Targets (Scene + Temporal Ping-Pong + Half-Res Bloom)
                 const rtOpts = {
@@ -4796,15 +4814,36 @@
                 const fx = this.wingFix, pool = this.wingPool;
                 if (!fx || !pool) return;
                 const perf = this.quality === 'PERFORMANCE';
-                const activePool = perf ? pool.slice(0, 2) : pool;
-                if (perf) {
-                    for (let i = 2; i < pool.length; i++) {
-                        pool[i].l.intensity = 0;
-                        pool[i].l.position.set(0, -50, 0);
-                        pool[i].fx = null;
-                    }
-                }
                 const pp = this.player.pos;
+                if (perf) {
+                    // Single pass top-2 selection avoids allocating arrays and sorting every tick.
+                    let first = null, second = null, d1 = Infinity, d2 = Infinity;
+                    for (const f of fx) {
+                        if (f.dead) continue;
+                        const dx = f.pos.x - pp.x, dz = f.pos.z - pp.z;
+                        const d = dx * dx + dz * dz;
+                        if (d < d1) { second = first; d2 = d1; first = f; d1 = d; }
+                        else if (d < d2) { second = f; d2 = d; }
+                    }
+                    const picked = [first, second];
+                    for (let i = 0; i < pool.length; i++) {
+                        const slot = pool[i], f = picked[i];
+                        if (i > 1 || !f) {
+                            slot.l.intensity = 0;
+                            slot.l.position.set(0, -50, 0);
+                            slot.fx = null;
+                        } else {
+                            slot.fx = f;
+                            slot.l.visible = true;
+                            slot.l.position.copy(f.pos);
+                            slot.l.color.copy(f.wingColor);
+                            slot.l.intensity = f.light.intensity * 0.55;
+                        }
+                    }
+                    for (const f of fx) if (f.halo) f.halo.visible = false;
+                    return;
+                }
+                const activePool = pool;
                 const near = fx.filter(f => !f.dead).map(f => [f, (f.pos.x - pp.x) ** 2 + (f.pos.z - pp.z) ** 2])
                     .sort((a, b) => a[1] - b[1]).slice(0, activePool.length).map(a => a[0]);
                 for (const s of activePool) {
@@ -6332,11 +6371,168 @@
                 this.player.velPitch -= dy * sens;
             }
 
+            // Chromebook-specific scene budget. Pixel reduction alone was not enough:
+            // this game contains many individually-drawn props and dozens of local lights.
+            preparePerformanceCulling() {
+                this.perfCullEntries = [];
+                if (!this.scene || !THREE.Box3 || !THREE.Sphere) return;
+                this.scene.updateMatrixWorld(true);
+                const neverCull = new Set([
+                    this.handRig, this.monster && this.monster.root, this.dustPoints,
+                    this.flashCore, this.flashSpill, this.flashBounce, this.flashBounceSecondary,
+                    this.irLight, this.deathStrobe,
+                    this.events && this.events.morgueDrawerMesh, this.events && this.events.bodyBagMesh
+                ].filter(Boolean));
+                if (this.swayingProps) this.swayingProps.forEach(x => neverCull.add(x.pivot));
+                if (this.curtains) this.curtains.forEach(x => neverCull.add(x.pivot));
+                if (this.fallingBloodDrops) this.fallingBloodDrops.forEach(x => neverCull.add(x.mesh));
+                if (this.mistSprites) this.mistSprites.forEach(x => neverCull.add(x.sprite));
+                if (this.waterLeaks) this.waterLeaks.forEach(x => { neverCull.add(x.drop); neverCull.add(x.ring); });
+                const box = new THREE.Box3();
+                const sphere = new THREE.Sphere();
+                for (const obj of this.scene.children) {
+                    if (!obj || !obj.visible || obj.isLight || neverCull.has(obj)) continue;
+                    if (!(obj.isMesh || obj.isGroup || obj.isSprite || obj.isPoints)) continue;
+                    box.setFromObject(obj);
+                    if (box.isEmpty()) continue;
+                    box.getBoundingSphere(sphere);
+                    // Large world surfaces and global containers are not useful cull targets.
+                    if (!Number.isFinite(sphere.radius) || sphere.radius > 18) continue;
+                    this.perfCullEntries.push({
+                        object: obj,
+                        x: sphere.center.x,
+                        z: sphere.center.z,
+                        radius: sphere.radius,
+                        baseVisible: obj.visible
+                    });
+                }
+            }
+
+            updatePerformanceCulling(force = false) {
+                if (this.quality !== 'PERFORMANCE' || !this.perfCullEntries || !this.player) return;
+                const px = this.player.pos.x, pz = this.player.pos.z;
+                const limit = this.perfCullDistance;
+                for (const e of this.perfCullEntries) {
+                    if (!e.baseVisible) continue;
+                    const dx = e.x - px, dz = e.z - pz;
+                    const keep = dx * dx + dz * dz <= (limit + e.radius) * (limit + e.radius);
+                    if (e.object.visible !== keep) e.object.visible = keep;
+                }
+            }
+
+            applyPerformanceMaterialBudget(enabled) {
+                if (!this._perfMaterialStates) this._perfMaterialStates = new Map();
+                if (!this._perfTextureStates) this._perfTextureStates = new Map();
+                if (!this.scene) return;
+                const costlyMaps = ['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'displacementMap', 'clearcoatMap', 'clearcoatRoughnessMap', 'envMap'];
+                const textureProps = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'displacementMap', 'emissiveMap', 'alphaMap', 'clearcoatMap', 'clearcoatRoughnessMap', 'envMap'];
+                this.scene.traverse(obj => {
+                    if (!obj.isMesh || !obj.material) return;
+                    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                    for (const mat of mats) {
+                        if (!mat || !(mat.isMeshStandardMaterial || mat.isMeshPhysicalMaterial)) continue;
+                        if (!this._perfMaterialStates.has(mat)) {
+                            const saved = { maps: {}, scalars: {} };
+                            for (const key of costlyMaps) saved.maps[key] = mat[key];
+                            for (const key of ['clearcoat', 'transmission', 'sheen', 'envMapIntensity']) saved.scalars[key] = mat[key];
+                            this._perfMaterialStates.set(mat, saved);
+                        }
+                        const original = this._perfMaterialStates.get(mat);
+                        if (enabled) {
+                            for (const key of costlyMaps) mat[key] = null;
+                            mat.clearcoat = 0;
+                            mat.transmission = 0;
+                            mat.sheen = 0;
+                            mat.envMapIntensity = 0;
+                        } else {
+                            for (const key of costlyMaps) mat[key] = original.maps[key];
+                            for (const key of ['clearcoat', 'transmission', 'sheen', 'envMapIntensity']) mat[key] = original.scalars[key];
+                        }
+                        for (const key of textureProps) {
+                            const tex = mat[key];
+                            if (!tex || !tex.isTexture) continue;
+                            if (!this._perfTextureStates.has(tex)) this._perfTextureStates.set(tex, tex.anisotropy || 1);
+                            tex.anisotropy = enabled ? 1 : this._perfTextureStates.get(tex);
+                        }
+                        mat.needsUpdate = true;
+                    }
+                });
+            }
+
+            applyPerformanceLightBudget(enabled) {
+                if (!this.scene) return;
+                if (!this.perfLightVisibility) {
+                    this.perfLightVisibility = [];
+                    this.scene.traverse(o => { if (o.isLight) this.perfLightVisibility.push([o, o.visible]); });
+                }
+                if (!enabled) {
+                    for (const [light, visible] of this.perfLightVisibility) light.visible = visible;
+                    return;
+                }
+                const allowed = new Set([this.ambientFill, this.hemisphereFill, this.flashCore, this.irLight].filter(Boolean));
+                // Performance mode intentionally uses only ambient fill + the focused torch.
+                // All local ceiling/furnace/bounce lights are excluded from the shader.
+                for (const [light] of this.perfLightVisibility) light.visible = allowed.has(light);
+            }
+
+            updatePerformanceLightingAndEvents(dt, t) {
+                // Keep essential door/elevator gameplay, skip decorative animation systems.
+                for (const d of this.doors) {
+                    const error = d.targetAngle - d.angle;
+                    const acceleration = error * 27.0 - d.angularVelocity * 9.2;
+                    d.angularVelocity += acceleration * dt;
+                    d.angle += d.angularVelocity * dt;
+                    if (Math.abs(error) < 0.0025 && Math.abs(d.angularVelocity) < 0.012) {
+                        d.angle = d.targetAngle;
+                        d.angularVelocity = 0;
+                    }
+                    d.pivot.rotation.y = d.angle;
+                    d.moving = Math.abs(d.targetAngle - d.angle) > 0.018 || Math.abs(d.angularVelocity) > 0.025;
+                }
+
+                // Preserve the freight elevator objective and escape sequence.
+                if (this.elevator.activated) {
+                    if (this.elevator.countdown > 0) {
+                        this.elevator.countdown = Math.max(0, this.elevator.countdown - dt);
+                        this.ui.elevTimer.textContent = `FREIGHT GATE OPENING: ${this.elevator.countdown.toFixed(1)}s — SURVIVE!`;
+                        this.elevator.grindTimer -= dt;
+                        if (this.elevator.grindTimer <= 0) {
+                            this.elevator.grindTimer = 2.4;
+                            this.audio.playElevatorGrind(this.elevator.escapeZone.x, 1.8, this.elevator.escapeZone.z);
+                        }
+                    } else {
+                        this.elevator.openProgress = Math.min(1, this.elevator.openProgress + dt * 0.85);
+                        if (this.elevator.gate) this.elevator.gate.position.y = this.elevator.openProgress * 2.55;
+                        this.ui.elevTimer.textContent = 'FREIGHT GATE OPEN — ENTER ELEVATOR TO ESCAPE!';
+                        if (this.player.pos.distanceTo(this.elevator.escapeZone) < 1.95) this.triggerVictory();
+                    }
+                }
+            }
+
             applyQualityPreset(preset) {
                 if (this.quality === 'PERFORMANCE' && this.renderStateCurr && this.restoreRenderState) this.restoreRenderState(this.renderStateCurr);
                 this.quality = preset;
                 const perfMode = preset === 'PERFORMANCE';
-                this.fixedStep = perfMode ? (1 / 24) : (1 / 30);
+                if (this.camera) {
+                    if (this.defaultCameraFar === undefined) this.defaultCameraFar = this.camera.far;
+                    this.camera.far = perfMode ? Math.min(this.defaultCameraFar, 42) : this.defaultCameraFar;
+                    this.camera.updateProjectionMatrix();
+                }
+                this.fixedStep = perfMode ? (1 / 15) : (1 / 30);
+                this.applyPerformanceLightBudget(perfMode);
+                this.applyPerformanceMaterialBudget(perfMode);
+                if (perfMode) {
+                    this.perfCullDistance = 23.0;
+                    this.updatePerformanceCulling(true);
+                } else if (this.perfCullEntries) {
+                    for (const e of this.perfCullEntries) e.object.visible = e.baseVisible;
+                }
+
+                // Performance gets a darker environmental profile: ambient fill and
+                // hemisphere bounce are reduced so the flashlight is necessary again.
+                if (this.ambientFill) this.ambientFill.intensity = perfMode ? 0.016 : 0.045;
+                if (this.hemisphereFill) this.hemisphereFill.intensity = perfMode ? 0.022 : 0.055;
+                if (this.flashCore) this.flashCore.castShadow = !perfMode;
                 if (this.renderer) {
                     this.renderer.shadowMap.enabled = !perfMode;
                     this.renderer.shadowMap.autoUpdate = !perfMode;
@@ -6355,9 +6551,9 @@
                 let badge = 'DLSS4-RR';
 
                 if (preset === 'PERFORMANCE') {
-                    resScale = this.perfRenderScale || 0.48;
-                    shadowSize = 512;
-                    badge = 'MAX FPS';
+                    resScale = this.perfRenderScale || 0.32;
+                    shadowSize = 256;
+                    badge = 'ULTRA LOW';
                 } else if (preset === 'ULTRA') {
                     resScale = Math.min(Math.max(dpr, 1.25), 1.5);
                     shadowSize = 4096;
@@ -7129,9 +7325,11 @@
                 this.flashCore.position.copy(origin);
                 this.flashCore.target.position.copy(origin).addScaledVector(forward, 10);
                 this.flashSpill.position.copy(origin);
-                this.flashCore.intensity = 6.2 * torchFactor;
-                this.flashSpill.intensity = 0.48 * torchFactor;
                 const perfMode = this.quality === 'PERFORMANCE';
+                // Preserve a useful focused beam while reducing the broad fill that
+                // otherwise makes the whole room look illuminated.
+                this.flashCore.intensity = (perfMode ? 7.0 : 6.2) * torchFactor;
+                this.flashSpill.intensity = (perfMode ? 0.30 : 0.48) * torchFactor;
                 this.volCone.visible = !perfMode && torchFactor > 0.05;
                 this.volConeMat.uniforms.uIntensity.value = perfMode ? 0.0 : 0.028 * torchFactor;
                 this.torchLensMat.color.setRGB(2.6 * torchFactor + 0.06, 2.3 * torchFactor + 0.06, 1.85 * torchFactor + 0.06);
@@ -7182,6 +7380,10 @@
             }
 
             updateLightingAndEvents(dt, t) {
+                if (this.quality === 'PERFORMANCE') {
+                    this.updatePerformanceLightingAndEvents(dt, t);
+                    return;
+                }
                 this.updateWingLights(dt);
                 // Heavy fire doors use a damped hinge spring: slow initial movement,
                 // mechanical momentum, then a firm controlled stop instead of a linear tween.
@@ -7256,8 +7458,9 @@
                     } else if (fl.type === 'fire') {
                         mul = 0.72 + 0.28 * Math.sin(t * 11 + fl.phase) + 0.14 * Math.sin(t * 23);
                     }
-                    fl.light.intensity = fl.baseIntensity * mul;
-                    fl.bulbMat.color.copy(fl.hdrColor).multiplyScalar(0.35 + 0.65 * mul);
+                    const perfDarkScale = this.quality === 'PERFORMANCE' ? 0.58 : 1.0;
+                    fl.light.intensity = fl.baseIntensity * mul * perfDarkScale;
+                    fl.bulbMat.color.copy(fl.hdrColor).multiplyScalar((0.35 + 0.65 * mul) * (this.quality === 'PERFORMANCE' ? 0.55 : 1.0));
                     fl.shaftMat.uniforms.uOpacity.value = fl.baseShaftOp * mul;
 
                     if (fl.type === 'fluo') {
@@ -7270,7 +7473,7 @@
                 // Furnace Fire Flicker
                 if (this.furnaceLight) {
                     const fFlick = 0.75 + 0.25 * Math.sin(t * 14.5) + 0.16 * Math.cos(t * 27.3);
-                    this.furnaceLight.intensity = 2.25 * fFlick;
+                    this.furnaceLight.intensity = 2.25 * fFlick * (this.quality === 'PERFORMANCE' ? 0.62 : 1.0);
                     this.furnaceFireMat.color.setRGB(3.6 * fFlick, 0.92 * fFlick, 0.12 * fFlick);
                 }
 
@@ -7712,7 +7915,9 @@
                 this.fpsTimer += dt;
                 if (this.fpsTimer >= 0.25) {
                     this.fpsTimer = 0;
-                    if (this.ui.fps) this.ui.fps.textContent = `${Math.round(this.fpsSmooth)} FPS`;
+                    if (this.ui.fps) this.ui.fps.textContent = this.quality === 'PERFORMANCE'
+                        ? `${Math.round(this.fpsSmooth)} FPS · ${this.perfDrawCalls || 0} draws`
+                        : `${Math.round(this.fpsSmooth)} FPS`;
                 }
             }
 
@@ -7726,13 +7931,15 @@
                     // The scene is rendered small once, then enlarged with one bilinear sample.
                     this.renderer.setRenderTarget(this.rtPerfScene);
                     this.renderer.render(this.scene, this.camera);
+                    this.perfDrawCalls = this.renderer.info.render.calls;
+                    this.perfTriangles = this.renderer.info.render.triangles;
 
                     const uniforms = this.perfOutputMat.uniforms;
                     uniforms.tDiffuse.value = this.rtPerfScene.texture;
                     const nv = this.player && this.player.nightVision ? 1.0 : 0.0;
                     uniforms.uNightVision.value += (nv - uniforms.uNightVision.value) * Math.min(1, 9 * dt);
                     uniforms.uPanic.value = this.player ? this.player.panic : 0.0;
-                    uniforms.uExposure.value = 1.10;
+                    uniforms.uExposure.value = 0.82;
                     this.renderer.setRenderTarget(null);
                     this.renderer.render(this.perfOutputScene, this.postCamera);
                     return;
@@ -7872,9 +8079,11 @@
                     this.updatePlayer(dt, t);
                     this.updateFlashlightAndGI(dt, t);
                     this.updateLightingAndEvents(dt, t);
-                    this.updateEnvironmentalRealism(dt, t);
+                    if (this.quality !== 'PERFORMANCE') {
+                        this.updateEnvironmentalRealism(dt, t);
+                        this.updateBloodLens(dt);
+                    }
                     this.updateSpecimen09(dt, t);
-                    this.updateBloodLens(dt);
                     this.audio.updateListener(this.camera);
 
                     if (t - this.audio.lastAmbient > 8.5 + Math.random() * 7.5) {
@@ -8019,18 +8228,24 @@
                     this.perfScaleSampleFrames++;
                     if (this.perfScaleSampleTime >= 1.5) {
                         const measuredFps = this.perfScaleSampleFrames / this.perfScaleSampleTime;
-                        let nextScale = this.perfRenderScale || 0.48;
-                        if (measuredFps < 25.0) nextScale = Math.max(0.32, nextScale - 0.05);
-                        else if (measuredFps > 34.0) nextScale = Math.min(0.52, nextScale + 0.02);
+                        let nextScale = this.perfRenderScale || 0.32;
+                        if (measuredFps < 22.0) nextScale = Math.max(this.perfMinRenderScale || 0.18, nextScale - 0.07);
+                        else if (measuredFps < 27.0) nextScale = Math.max(this.perfMinRenderScale || 0.18, nextScale - 0.04);
+                        else if (measuredFps > 38.0) nextScale = Math.min(0.42, nextScale + 0.015);
                         if (Math.abs(nextScale - this.perfRenderScale) >= 0.009) {
                             this.perfRenderScale = nextScale;
                             this.onResize();
-                            if (this.ui.dlssBadge) this.ui.dlssBadge.textContent = `MAX FPS ${Math.round(nextScale * 100)}%`;
+                            if (this.ui.dlssBadge) this.ui.dlssBadge.textContent = `ULTRA LOW ${Math.round(nextScale * 100)}%`;
                         }
                         this.perfScaleSampleTime = 0;
                         this.perfScaleSampleFrames = 0;
                     }
 
+                    this.perfCullTimer += rawDt;
+                    if (this.perfCullTimer >= 0.5) {
+                        this.updatePerformanceCulling();
+                        this.perfCullTimer = 0;
+                    }
                     // Restore the last authoritative simulation state before stepping;
                     // interpolation is a render-only view and never feeds back into physics.
                     if (!this.renderStateCurr) this.renderStateCurr = this.captureRenderState();
@@ -8054,8 +8269,17 @@
                     this.updateSimulation(dt, t);
                 }
 
-                // Keep HUD prompts and FPS telemetry on the render cadence as well.
-                if (this.state === 'PLAYING') this.updateHUD(dt);
+                // Throttle DOM layout, VU meter, and interactable scans on slow devices.
+                if (this.state === 'PLAYING') {
+                    if (this.quality !== 'PERFORMANCE') this.updateHUD(dt);
+                    else {
+                        this.perfHudTimer += rawDt;
+                        if (this.perfHudTimer >= 0.12) {
+                            this.updateHUD(this.perfHudTimer);
+                            this.perfHudTimer = 0;
+                        }
+                    }
+                }
 
                 // Render remains on every browser animation frame (60/120 Hz); only the
                 // Performance preset runs gameplay systems at a fixed 30 updates per second.
