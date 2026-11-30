@@ -3774,7 +3774,7 @@
                     this.defaultFogColor = this.scene.fog.color.clone();
                     this.defaultFogDensity = this.scene.fog.density;
                     this.performanceFogColor = new THREE.Color(0x030608);
-                    this.performanceFogDensity = 0.085;
+                    this.performanceFogDensity = 0.066;
 
                     // 360° Subterranean Morgue Reflection Chamber (IBL)
                     // Gives wet concrete puddles, surgical chrome & gore rich grazing reflections
@@ -4421,6 +4421,7 @@
                         metalness: 0.85,
                         envMapIntensity: 0.85
                     });
+                    wallMat.name = 'AxonHospitalWall';
 
                     const floorMat = new THREE.MeshPhysicalMaterial({
                         map: floorPBR.map,
@@ -4457,6 +4458,7 @@
                         metalness: 0.92,
                         envMapIntensity: 1.30
                     });
+                    rustMat.name = 'AxonRustSteel';
 
                     const wetGoreMat = new THREE.MeshPhysicalMaterial({
                         color: 0x292623,
@@ -5267,7 +5269,9 @@
                             slot.l.visible = true;
                             slot.l.position.copy(f.pos);
                             slot.l.color.copy(f.wingColor);
-                            slot.l.intensity = f.light.intensity * 0.55;
+                            // The per-fixture source light was deliberately removed; use a
+                            // compact fixed output for the two nearest pooled lights instead.
+                            slot.l.intensity = Math.max(0.9, f.baseIntensity * 1.12);
                         }
                     }
                     for (const f of fx) if (f.halo) f.halo.visible = false;
@@ -5288,7 +5292,7 @@
                     if (s) { s.fx = f; s.l.position.copy(f.pos); s.l.color.copy(f.wingColor); }
                 }
                 for (const s of activePool) {
-                    if (s.fx && near.includes(s.fx)) s.l.intensity += (s.fx.light.intensity - s.l.intensity) * Math.min(1, dt * 8);
+                    if (s.fx && near.includes(s.fx)) s.l.intensity += (s.fx.baseIntensity - s.l.intensity) * Math.min(1, dt * 8);
                 }
                 for (const f of fx) f.halo.material.opacity = f.dead ? 0 : Math.min(1, f.light.intensity / f.baseIntensity) * (perf ? 0.0 : 0.85);
             }
@@ -7444,6 +7448,13 @@
                 const sphere = new THREE.Sphere();
                 for (const obj of this.scene.children) {
                     if (!obj || !obj.visible || obj.isLight || neverCull.has(obj)) continue;
+                    // Three.js r128's scene-object bounds do not reliably represent the
+                    // full spread of InstancedMesh instances. The map walls, beams and
+                    // pilasters are each one large batch whose object origin is (0,0,0).
+                    // Distance-culling that batch as a normal Mesh hides the entire room
+                    // when the player spawns away from the world origin (Performance mode).
+                    // Keep instanced batches alive: they are only one draw call each.
+                    if (obj.isInstancedMesh) continue;
                     if (!(obj.isMesh || obj.isGroup || obj.isSprite || obj.isPoints)) continue;
                     box.setFromObject(obj);
                     if (box.isEmpty()) continue;
@@ -7486,7 +7497,7 @@
                         if (!this._perfMaterialStates.has(mat)) {
                             const saved = { maps: {}, scalars: {} };
                             for (const key of costlyMaps) saved.maps[key] = mat[key];
-                            for (const key of ['clearcoat', 'transmission', 'sheen', 'envMapIntensity']) saved.scalars[key] = mat[key];
+                            for (const key of ['clearcoat', 'transmission', 'sheen', 'envMapIntensity', 'metalness']) saved.scalars[key] = mat[key];
                             this._perfMaterialStates.set(mat, saved);
                         }
                         const original = this._perfMaterialStates.get(mat);
@@ -7496,9 +7507,13 @@
                             mat.transmission = 0;
                             mat.sheen = 0;
                             mat.envMapIntensity = 0;
+                            // The wall/rust materials are authored as highly metallic.
+                            // With IBL disabled in Performance mode that makes them nearly black.
+                            if (mat.name === 'AxonHospitalWall') mat.metalness = 0.24;
+                            else if (mat.name === 'AxonRustSteel') mat.metalness = 0.48;
                         } else {
                             for (const key of costlyMaps) mat[key] = original.maps[key];
-                            for (const key of ['clearcoat', 'transmission', 'sheen', 'envMapIntensity']) mat[key] = original.scalars[key];
+                            for (const key of ['clearcoat', 'transmission', 'sheen', 'envMapIntensity', 'metalness']) mat[key] = original.scalars[key];
                         }
                         for (const key of textureProps) {
                             const tex = mat[key];
@@ -7523,7 +7538,8 @@
                 }
                 const allowed = new Set([
                     this.ambientFill, this.hemisphereFill, this.flashCore, this.irLight,
-                    ...(this.emergencyLightPool || []).map(slot => slot.light)
+                    ...(this.emergencyLightPool || []).map(slot => slot.light),
+                    ...(this.wingPool || []).map(slot => slot.l)
                 ].filter(Boolean));
                 // Performance mode intentionally uses only ambient fill + the focused torch.
                 // All local ceiling/furnace/bounce lights are excluded from the shader.
@@ -7587,8 +7603,8 @@
                         for (const e of this.perfCullEntries) e.object.visible = e.baseVisible;
                     }
 
-                    if (this.ambientFill) this.ambientFill.intensity = perfMode ? 0.016 : 0.042;
-                    if (this.hemisphereFill) this.hemisphereFill.intensity = perfMode ? 0.022 : 0.052;
+                    if (this.ambientFill) this.ambientFill.intensity = perfMode ? 0.025 : 0.042;
+                    if (this.hemisphereFill) this.hemisphereFill.intensity = perfMode ? 0.036 : 0.052;
                     if (this.flashCore) this.flashCore.castShadow = !perfMode;
                     if (this.flashHotspot) this.flashHotspot.visible = !perfMode;
                     if (this.renderer) {
@@ -8410,13 +8426,13 @@
                         }
                         if (this.ambientFill) {
                             this.ambientFill.intensity = torchOffDarkness
-                                ? 0.0045
-                                : (this.quality === 'PERFORMANCE' ? 0.016 : 0.042);
+                                ? (this.quality === 'PERFORMANCE' ? 0.010 : 0.0045)
+                                : (this.quality === 'PERFORMANCE' ? 0.025 : 0.042);
                         }
                         if (this.hemisphereFill) {
                             this.hemisphereFill.intensity = torchOffDarkness
-                                ? 0.006
-                                : (this.quality === 'PERFORMANCE' ? 0.022 : 0.052);
+                                ? (this.quality === 'PERFORMANCE' ? 0.015 : 0.006)
+                                : (this.quality === 'PERFORMANCE' ? 0.036 : 0.052);
                         }
                     }
 
