@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>AXON TAPE 04 // ST. JUDE SUB-LEVEL — DARK MIST PERFORMANCE</title>
+    <title>AXON TAPE 04 // ST. JUDE SUB-LEVEL — LOCKER CAMERA VIEW FIX</title>
     <!-- Tailwind CSS for authentic Axon bodycam telemetry overlays -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Three.js r128 -->
@@ -49,35 +49,31 @@
             cursor: crosshair;
         }
 
-        /* Rusted Metal Locker Slats View */
+        /* Locker camera mask: the camera is aimed through the upper vent.
+           Keep the center transparent; only the locker shell/vignette shades edges.
+           The real 3D louvers supply the visible metal bars. */
         #locker-slats {
             position: fixed;
             inset: 0;
             pointer-events: none;
             z-index: 15;
             display: none;
-            background: linear-gradient(
-                to bottom,
-                rgba(3, 3, 4, 0.995) 0%,
-                rgba(3, 3, 4, 0.995) 18%,
-                rgba(0, 0, 0, 0.04) 18.6%,
-                rgba(0, 0, 0, 0.04) 23.2%,
-                rgba(5, 5, 6, 0.99) 23.8%,
-                rgba(5, 5, 6, 0.99) 35.5%,
-                rgba(0, 0, 0, 0.03) 36.1%,
-                rgba(0, 0, 0, 0.03) 42.6%,
-                rgba(5, 5, 6, 0.99) 43.2%,
-                rgba(5, 5, 6, 0.99) 55%,
-                rgba(0, 0, 0, 0.03) 55.6%,
-                rgba(0, 0, 0, 0.03) 61.5%,
-                rgba(5, 5, 6, 0.99) 62.1%,
-                rgba(5, 5, 6, 0.99) 75%,
-                rgba(0, 0, 0, 0.05) 75.6%,
-                rgba(0, 0, 0, 0.05) 79.8%,
-                rgba(3, 3, 4, 0.995) 80.4%,
-                rgba(3, 3, 4, 0.995) 100%
-            );
-            box-shadow: inset 0 0 170px 70px rgba(0, 0, 0, 0.99);
+            background:
+                radial-gradient(ellipse at 50% 49%,
+                    rgba(0,0,0,0) 0%,
+                    rgba(0,0,0,0) 43%,
+                    rgba(2,3,4,0.22) 72%,
+                    rgba(2,3,4,0.72) 100%),
+                linear-gradient(to bottom,
+                    rgba(3,4,5,0.97) 0%,
+                    rgba(3,4,5,0.92) 17%,
+                    rgba(3,4,5,0.42) 23%,
+                    rgba(0,0,0,0.025) 29%,
+                    rgba(0,0,0,0.015) 71%,
+                    rgba(3,4,5,0.42) 77%,
+                    rgba(3,4,5,0.92) 83%,
+                    rgba(3,4,5,0.98) 100%);
+            box-shadow: inset 0 0 100px 26px rgba(0,0,0,0.62);
         }
 
         .axon-text {
@@ -161,6 +157,17 @@
         @keyframes slatsOpen { from { opacity: 1; } to { opacity: 0; transform: translateY(8%); } }
         #locker-slats.in { animation: slatsClose .45s cubic-bezier(.2,.8,.2,1) .34s both; }
         #locker-slats.out { animation: slatsOpen .22s ease-in both; }
+
+        #elevator-fade {
+            position: fixed;
+            inset: 0;
+            z-index: 80;
+            background: #000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1.05s ease-in-out;
+        }
+        #elevator-fade.active { opacity: 1; }
     </style>
 </head>
 <body>
@@ -168,8 +175,16 @@
         <!-- Next-Gen DLSS 4 / Ray-Reconstruction WebGL Canvas -->
         <canvas id="webgl-canvas"></canvas>
 
+        <!-- Contextual monster dialogue captions (voice is spatialized through the monster audio bus). -->
+        <div id="monster-dialogue" role="status" aria-live="polite"
+             style="position:fixed;left:50%;bottom:14%;transform:translateX(-50%);z-index:24;display:none;max-width:min(760px,88vw);padding:10px 16px;background:rgba(0,0,0,.78);border:1px solid rgba(170,35,35,.58);border-left:3px solid #b91c1c;border-radius:3px;color:#f5eeee;font:600 12px/1.55 'IBM Plex Mono',monospace;letter-spacing:.045em;text-align:center;text-shadow:0 2px 5px #000;box-shadow:0 8px 30px rgba(0,0,0,.35);pointer-events:none;">
+        </div>
+
         <!-- Locker Interior Vent Slats -->
         <div id="locker-slats"></div>
+
+        <!-- Elevator ride transition: covers the game while the lift ascends. -->
+        <div id="elevator-fade" aria-hidden="true"></div>
 
         <!-- =================================================================
              AUTHENTIC AXON BODY 3 TELEMETRY HUD
@@ -189,6 +204,7 @@
                         <span class="hidden sm:inline text-neutral-600">|</span>
                         <span id="hud-dlss-badge" class="hidden sm:inline px-1.5 py-0.5 rounded bg-emerald-950/75 border border-emerald-500/45 text-[9px] font-bold tracking-widest text-emerald-300">DLSS4-RR</span>
                         <span id="hud-fps" class="hidden sm:inline text-[10px] text-neutral-400 tabular-nums">60 FPS</span>
+                        <span id="hud-zoom" class="text-[10px] text-sky-200 tabular-nums tracking-wider">ZOOM 1.0X</span>
                     </div>
                     <div id="hud-objective" class="text-[11px] sm:text-xs text-neutral-200/90 bg-black/45 border-l-2 border-red-600 px-2.5 py-1 rounded-r max-w-md">
                         OBJ: RESTORE 3 CIRCUIT BREAKERS (0/3)
@@ -234,7 +250,9 @@
 
             <div id="mp-hud-chip" class="hidden absolute left-4 bottom-16 sm:left-6 sm:bottom-14 px-2.5 py-1.5 rounded bg-black/75 border border-red-800/70 text-[10px] tracking-widest text-red-200 axon-text">
                 CO-OP <span id="mp-hud-code" class="font-bold text-white"></span> <span class="text-neutral-500">|</span> <span id="mp-hud-count">1 PLAYER</span>
-                <button id="btn-mp-hud-copy" class="ml-2 px-1.5 py-0.5 border border-red-700/70 rounded text-[9px] text-red-100 pointer-events-auto">COPY</button>
+                <span id="mp-voice-status" class="ml-2 text-emerald-300">VOICE OFF</span>
+                <button id="btn-mp-hud-voice" class="ml-1 px-1.5 py-0.5 border border-emerald-700/70 rounded text-[9px] text-emerald-100 pointer-events-auto">ENABLE MIC</button>
+                <button id="btn-mp-hud-copy" class="ml-1 px-1.5 py-0.5 border border-red-700/70 rounded text-[9px] text-red-100 pointer-events-auto">COPY</button>
             </div>
 
             <!-- Center Reticle, Interaction Prompt & Breath Hold Gauge -->
@@ -266,7 +284,7 @@
                     </div>
                 </div>
                 <div class="hidden md:block text-[10px] text-neutral-400/75 tracking-wider">
-                    [WASD] MOVE • [SHIFT] SPRINT • [C] CROUCH • [Q/E] LEAN • [F] TORCH • [N] IR NIGHTSHOT • [LMB/E] USE • [B] BOARD • [P] PAUSE
+                    [WASD] MOVE • [SHIFT] SPRINT • [C] CROUCH • [Q/E] LEAN • [F] TORCH • [N] IR • [Z] ZOOM • [P] WHISTLE • [V] MIC MUTE • [LMB/E] USE • [B] BOARD • [ESC] PAUSE
                 </div>
             </div>
         </div>
@@ -291,6 +309,8 @@
                     <button id="t-crouch" class="px-2.5 py-2 rounded bg-neutral-900/85 border border-neutral-500 text-[11px] text-neutral-200">CRCH</button>
                     <button id="t-run" class="px-2.5 py-2 rounded bg-neutral-900/85 border border-neutral-500 text-[11px] text-neutral-200">RUN</button>
                     <button id="t-board" class="px-2.5 py-2 rounded bg-amber-950/90 border border-amber-600/70 text-[11px] text-amber-100">BOARD</button>
+                    <button id="t-zoom" class="px-2.5 py-2 rounded bg-sky-950/90 border border-sky-600/70 text-[11px] text-sky-100">ZOOM</button>
+                    <button id="t-whistle" class="px-2.5 py-2 rounded bg-red-950/90 border border-red-500/70 text-[11px] text-red-100 font-bold">WHISTLE</button>
                 </div>
             </div>
         </div>
@@ -340,10 +360,17 @@
                             <span id="sharp-val" class="text-emerald-400 font-bold w-8 text-right">0.85</span>
                         </div>
                     </div>
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-800 pt-2">
+                        <label for="film-grain-toggle" class="text-neutral-300 tracking-wider">CAMERA GRAIN</label>
+                        <label class="flex items-center gap-2 text-neutral-200 cursor-pointer">
+                            <input id="film-grain-toggle" type="checkbox" title="Disable all camera film grain and sensor noise" checked class="accent-red-500 w-4 h-4">
+                            <span id="film-grain-state" class="text-[11px]">ON</span>
+                        </label>
+                    </div>
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <span class="text-neutral-300 tracking-wider">RENDER PRESET</span>
                         <div class="flex flex-wrap gap-1.5">
-                            <button id="q-perf" class="px-2.5 py-1 rounded border text-[11px] tracking-wider cursor-pointer bg-neutral-900 border-neutral-600 text-neutral-300">ULTRA LOW // CHROMEBOOK</button>
+                            <button id="q-perf" class="px-2.5 py-1 rounded border text-[11px] tracking-wider cursor-pointer bg-neutral-900 border-neutral-600 text-neutral-300">PERFORMANCE // CLEAN UPSCALE</button>
                             <button id="q-qual" class="px-2.5 py-1 rounded border text-[11px] tracking-wider cursor-pointer bg-red-950/90 border-red-500 text-red-100 font-bold">DLSS 4 // QUALITY</button>
                             <button id="q-ultra" class="px-2.5 py-1 rounded border text-[11px] tracking-wider cursor-pointer bg-neutral-900 border-neutral-600 text-neutral-300">DLSS 4 // ULTRA (4K SHADOWS)</button>
                         </div>
@@ -357,6 +384,9 @@
                         <div><span class="text-neutral-200">[N]</span> IR Nightshot</div>
                         <div><span class="text-neutral-200">[LMB / E]</span> Interact / Hide</div>
                         <div><span class="text-neutral-200">[B]</span> Board / Unboard Doors</div>
+                        <div><span class="text-neutral-200">[P]</span> Whistle to lure Specimen 09</div>
+                        <div><span class="text-neutral-200">[Z]</span> Digital Zoom (1x / 2x / 4x)</div>
+                        <div><span class="text-neutral-200">[V]</span> Toggle Mic Mute (Co-op)</div>
                         <div class="col-span-2"><span class="text-neutral-200">[SPACE]</span> Hold Breath Inside Locker</div>
                     </div>
                 </div>
@@ -379,6 +409,10 @@
                     <div class="flex items-center justify-between gap-2">
                         <p id="mp-status" class="text-[10px] text-neutral-400 leading-relaxed">Create a room and share its 6-character code, or join a friend's room.</p>
                         <button id="btn-mp-copy" class="hidden shrink-0 px-2 py-1 rounded border border-red-700/70 text-[10px] text-red-200">COPY CODE</button>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 border-t border-neutral-800 pt-2">
+                        <p id="mp-voice-intro-status" class="text-[10px] text-neutral-400">PROXIMITY VOICE: DISABLED</p>
+                        <button id="btn-mp-voice-enable" class="shrink-0 px-2.5 py-1.5 rounded border border-emerald-700/70 bg-emerald-950/50 text-[10px] font-bold tracking-wider text-emerald-100">ENABLE MIC</button>
                     </div>
                 </div>
 
@@ -411,6 +445,13 @@
                             <input id="pause-sharp" type="range" min="0.0" max="1.5" step="0.05" value="0.85" class="w-28">
                             <span id="pause-sharp-val" class="text-emerald-400 w-8 text-right">0.85</span>
                         </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-4 border-t border-neutral-800 pt-2">
+                        <label for="pause-film-grain-toggle" class="text-neutral-300">CAMERA GRAIN</label>
+                        <label class="flex items-center gap-2 text-neutral-200 cursor-pointer">
+                            <input id="pause-film-grain-toggle" type="checkbox" title="Disable all camera film grain and sensor noise" checked class="accent-red-500 w-4 h-4">
+                            <span id="pause-film-grain-state" class="text-[10px]">ON</span>
+                        </label>
                     </div>
                     <div class="pt-2 border-t border-neutral-800 space-y-1.5">
                         <span class="text-neutral-400 text-[10px] tracking-widest">RENDER PRESET</span>
@@ -469,8 +510,8 @@
                     ESCAPED ST. JUDE SUB-LEVEL
                 </h2>
                 <p class="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-                    The heavy steel freight gate slammed shut as Specimen 09 hurled its glistening flayed body against the bars.
-                    You reached the surface with AXON TAPE 04 intact.
+                    The freight elevator carried you out of the condemned sub-level.
+                    AXON TAPE 04 reached the surface intact.
                 </p>
                 <div class="flex justify-center gap-6 py-2.5 border-y border-neutral-800 text-xs text-neutral-400">
                     <div>BREAKERS: <span class="text-emerald-400 font-bold">3 / 3</span></div>
@@ -584,8 +625,13 @@
         const MAP_ROWS = (() => {
             // Random layout every load: BSP rooms of mixed sizes, minimum-spanning corridors plus loops, doors, pillars.
             // Open the page with ?seed=123 to replay a layout.
-            const W = 47, H = 46, g = Array.from({ length: H }, () => Array(W).fill('#'));
+            // Expanded to a 63x62 facility. The original authored core (spawn,
+            // elevator lobby and key hospital wings) stays at the same grid cells;
+            // the east and south districts are regenerated from the run seed.
+            const W = 63, H = 62, g = Array.from({ length: H }, () => Array(W).fill('#'));
             BASE_ROWS.forEach((r, z) => { for (let x = 0; x < r.length; x++) g[z][x] = r[x]; });
+            // One-tile continuation into the freight-elevator car, beyond the lobby threshold.
+            g[21][10] = '.';
             const qs = new URLSearchParams(location.search).get('seed');
             let a = (qs ? parseInt(qs, 10) : Math.random() * 4294967296) >>> 0;
             window.__axonMapSeed = a;
@@ -648,6 +694,44 @@
             const near = (py, skip) => { let m = null; for (const r of east) if (r !== skip && (!m || dist(r, { cx: 22, cy: py }) < dist(m, { cx: 22, cy: py }))) m = r; return m; };
             const e1 = near(6, null), e2 = near(12, e1);
             [[6, e1], [12, e2]].forEach(([row, r]) => { g[row][22] = '.'; link({ cx: 22, cy: row }, r, true); });
+
+            // Add two larger, independently randomized districts. Each district gets
+            // its own BSP room network, loops and a connector back to the original
+            // facility so objectives and the escape route remain reachable.
+            const coreNetwork = rooms.slice();
+            const connectExpansion = (regionRooms) => {
+                if (!regionRooms.length) return;
+                connect(regionRooms);
+                if (!coreNetwork.length) return;
+                let best = null;
+                for (const aRoom of coreNetwork) for (const bRoom of regionRooms) {
+                    const d = dist(aRoom, bRoom);
+                    if (!best || d < best.d) best = { aRoom, bRoom, d };
+                }
+                if (best) link(best.aRoom, best.bRoom, rnd() < 0.5);
+                // A second connector creates a loop and prevents the new district
+                // from feeling like a single long dead-end corridor.
+                let second = null;
+                for (const aRoom of coreNetwork) for (const bRoom of regionRooms) {
+                    if (best && (aRoom === best.aRoom || bRoom === best.bRoom)) continue;
+                    const d = dist(aRoom, bRoom) + rnd() * 2.5;
+                    if (!second || d < second.d) second = { aRoom, bRoom, d };
+                }
+                if (second) link(second.aRoom, second.bRoom, rnd() < 0.5);
+            };
+
+            let regionStart = rooms.length;
+            split(47, 1, 15, 44, 0);
+            const eastExpansion = rooms.slice(regionStart);
+            connectExpansion(eastExpansion);
+            SPECIAL_ZONES.push({ name: 'EAST MAINTENANCE DISTRICT', type: 'SERVICE', cx: 54, cy: 22, minX: 47, maxX: 61, minZ: 1, maxZ: 44 });
+
+            regionStart = rooms.length;
+            split(1, 46, 61, 15, 0);
+            const southExpansion = rooms.slice(regionStart);
+            connectExpansion(southExpansion);
+            SPECIAL_ZONES.push({ name: 'LOWER SERVICE DISTRICT', type: 'SERVICE', cx: 31, cy: 53, minX: 1, maxX: 61, minZ: 46, maxZ: 60 });
+
             // Two authored side wings are carved into the generated expansion so every run
             // contains memorable spaces beyond the standard hospital corridors.
             const carveSpecialWing = (cfg) => {
@@ -2506,42 +2590,190 @@
             `
         };
 
-        // Chromebook MAX-FPS output: one bilinear texture lookup and a tiny grade.
-        // This deliberately replaces multi-pass EASU/RCAS, SSAO, temporal, and bloom
-        // in Performance mode.  Quality/Ultra still use the full cinematic pipeline.
+        // Performance output: edge-aware reconstruction at native display size.
+        // The game still renders the 3D scene below native resolution when needed,
+        // but this pass smooths the reconstruction and restores local edge contrast
+        // without the cost of the full cinematic post-processing chain.
         const FastPerfOutputShader = {
             uniforms: {
                 tDiffuse: { value: null },
+                uInputSize: { value: new THREE.Vector2(1280, 720) },
                 uNightVision: { value: 0.0 },
                 uPanic: { value: 0.0 },
-                uExposure: { value: 0.82 }
+                uDigitalZoom: { value: 1.0 },
+                uExposure: { value: 0.90 },
+                uFilmGrain: { value: 1.0 },
+                uGlitch: { value: 0.0 },
+                uTime: { value: 0.0 }
             },
             vertexShader: FullscreenVert,
             fragmentShader: `
-                precision mediump float;
+                precision highp float;
                 varying vec2 vUv;
                 uniform sampler2D tDiffuse;
+                uniform vec2 uInputSize;
                 uniform float uNightVision;
                 uniform float uPanic;
+                uniform float uDigitalZoom;
                 uniform float uExposure;
+                uniform float uFilmGrain;
+                uniform float uGlitch;
+                uniform float uTime;
+
+                float luminance(vec3 c) {
+                    return dot(c, vec3(0.2126, 0.7152, 0.0722));
+                }
+
+                float cubicWeight(float x) {
+                    x = abs(x);
+                    if (x < 1.0) return 1.5*x*x*x - 2.5*x*x + 1.0;
+                    if (x < 2.0) return -0.5*x*x*x + 2.5*x*x - 4.0*x + 2.0;
+                    return 0.0;
+                }
+
+                vec3 readSource(vec2 pixel) {
+                    vec2 halfTexel = 0.5 / max(uInputSize, vec2(1.0));
+                    vec2 uv = (pixel + 0.5) / max(uInputSize, vec2(1.0));
+                    return texture2D(tDiffuse, clamp(uv, halfTexel, 1.0 - halfTexel)).rgb;
+                }
+
+                float tapWeight(vec2 fracPixel, vec2 offset,
+                                vec2 edgeNormal, vec2 edgeTangent) {
+                    vec2 delta = offset - fracPixel;
+                    float across = dot(delta, edgeNormal) * 1.18;
+                    float along = dot(delta, edgeTangent) * 0.92;
+                    return cubicWeight(across) * cubicWeight(along);
+                }
+
+                // AgX-style filmic transform, matched to the Quality/Ultra path.
+                vec3 agxContrastApprox(vec3 x) {
+                    vec3 x2 = x * x;
+                    vec3 x4 = x2 * x2;
+                    return 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4
+                         - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232;
+                }
+
+                vec3 agxToneMap(vec3 val) {
+                    const mat3 agx_mat = mat3(
+                        0.842479062253094, 0.0423282422610123, 0.0423756549057051,
+                        0.0784335999999992, 0.878468636469772, 0.0784336,
+                        0.0792237451477643, 0.0791661274605434, 0.879142973793104
+                    );
+                    const mat3 agx_mat_inv = mat3(
+                        1.19687900512017, -0.0528968517574562, -0.0529716355144438,
+                        -0.0980208811401368, 1.15190312990417, -0.0980434501171241,
+                        -0.0990297440797205, -0.0989611768448433, 1.15107367264116
+                    );
+                    const float min_ev = -12.47393;
+                    const float max_ev = 4.026069;
+                    val = max(val, vec3(1e-6));
+                    val = agx_mat * val;
+                    val = clamp(log2(val), min_ev, max_ev);
+                    val = (val - min_ev) / (max_ev - min_ev);
+                    val = agxContrastApprox(val);
+                    val = agx_mat_inv * val;
+                    return pow(clamp(val, 0.0, 1.0), vec3(2.2));
+                }
+
                 void main() {
-                    // Hardware bilinear filtering reconstructs the low-resolution scene.
-                    vec3 c = texture2D(tDiffuse, vUv).rgb * uExposure;
-                    // Cheap Reinhard tone map in place of the expensive AgX bodycam grade.
-                    c = c / (vec3(1.0) + max(c, vec3(0.0)));
-                    c = pow(max(c, vec3(0.0)), vec3(0.45454545));
-                    // Low-key contrast curve: suppress lifted shadows without crushing
-                    // the flashlight hotspot and nearby illuminated detail.
-                    c = pow(max(c, vec3(0.0)), vec3(1.16));
-                    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-                    vec3 night = vec3(lum * 0.24, lum * 0.92, lum * 0.48);
-                    c = mix(c, night, clamp(uNightVision, 0.0, 1.0));
-                    vec2 q = (vUv - 0.5) * vec2(1.0, 1.12);
-                    float vignette = smoothstep(0.92, 0.22, dot(q, q));
-                    c *= mix(0.66, 1.0, vignette);
-                    float panicEdge = smoothstep(0.20, 0.82, length(q)) * clamp(uPanic, 0.0, 1.0);
-                    c = mix(c, c * vec3(1.12, 0.72, 0.72), panicEdge * 0.22);
-                    gl_FragColor = vec4(c, 1.0);
+                    float zoom = max(1.0, uDigitalZoom);
+                    vec2 sourceUv = (vUv - 0.5) / zoom + 0.5;
+                    float rowId = floor(sourceUv.y * uInputSize.y);
+                    if (uGlitch > 0.01) {
+                        float tear = step(0.965, fract(sin(rowId * 17.17 + floor(uTime * 24.0)) * 43758.5453));
+                        sourceUv.x += (fract(sin(rowId * 31.7 + uTime) * 15731.743) - 0.5) * tear * 0.055 * uGlitch;
+                    }
+                    vec2 uv = clamp(sourceUv, 0.001, 0.999);
+                    vec2 sourcePos = uv * uInputSize - 0.5;
+                    vec2 basePixel = floor(sourcePos);
+                    vec2 fracPixel = sourcePos - basePixel;
+
+                    // Fetch a compact 12-sample neighborhood once. Four cardinal
+                    // samples estimate the edge, while the remaining samples supply
+                    // the directional reconstruction and clamp bounds.
+                    vec3 sL  = readSource(basePixel + vec2(-1.0,  0.0));
+                    vec3 sR  = readSource(basePixel + vec2( 1.0,  0.0));
+                    vec3 sU  = readSource(basePixel + vec2( 0.0, -1.0));
+                    vec3 sD  = readSource(basePixel + vec2( 0.0,  1.0));
+                    vec3 sC  = readSource(basePixel + vec2( 0.0,  0.0));
+                    vec3 sRD = readSource(basePixel + vec2( 1.0,  1.0));
+                    vec3 sRU = readSource(basePixel + vec2( 1.0, -1.0));
+                    vec3 sLD = readSource(basePixel + vec2(-1.0,  1.0));
+                    vec3 sLU = readSource(basePixel + vec2(-1.0, -1.0));
+                    vec3 sRR = readSource(basePixel + vec2( 2.0,  0.0));
+                    vec3 sDD = readSource(basePixel + vec2( 0.0,  2.0));
+                    vec3 sR2D= readSource(basePixel + vec2( 2.0,  1.0));
+
+                    vec2 gradient = vec2(luminance(sR) - luminance(sL),
+                                         luminance(sD) - luminance(sU));
+                    float gradientLength = length(gradient);
+                    vec2 edgeNormal = gradientLength > 0.00015
+                        ? gradient / gradientLength : vec2(0.70710678, 0.70710678);
+                    vec2 edgeTangent = vec2(-edgeNormal.y, edgeNormal.x);
+
+                    // Edge-directed cubic reconstruction: smooths stair-stepping
+                    // across diagonals while protecting contrast along real edges.
+                    float wL   = tapWeight(fracPixel, vec2(-1.0,  0.0), edgeNormal, edgeTangent);
+                    float wR   = tapWeight(fracPixel, vec2( 1.0,  0.0), edgeNormal, edgeTangent);
+                    float wU   = tapWeight(fracPixel, vec2( 0.0, -1.0), edgeNormal, edgeTangent);
+                    float wD   = tapWeight(fracPixel, vec2( 0.0,  1.0), edgeNormal, edgeTangent);
+                    float wC   = tapWeight(fracPixel, vec2( 0.0,  0.0), edgeNormal, edgeTangent);
+                    float wRD  = tapWeight(fracPixel, vec2( 1.0,  1.0), edgeNormal, edgeTangent);
+                    float wRU  = tapWeight(fracPixel, vec2( 1.0, -1.0), edgeNormal, edgeTangent);
+                    float wLD  = tapWeight(fracPixel, vec2(-1.0,  1.0), edgeNormal, edgeTangent);
+                    float wLU  = tapWeight(fracPixel, vec2(-1.0, -1.0), edgeNormal, edgeTangent);
+                    float wRR  = tapWeight(fracPixel, vec2( 2.0,  0.0), edgeNormal, edgeTangent);
+                    float wDD  = tapWeight(fracPixel, vec2( 0.0,  2.0), edgeNormal, edgeTangent);
+                    float wR2D = tapWeight(fracPixel, vec2( 2.0,  1.0), edgeNormal, edgeTangent);
+
+                    vec3 accum = sL*wL + sR*wR + sU*wU + sD*wD + sC*wC
+                               + sRD*wRD + sRU*wRU + sLD*wLD + sLU*wLU
+                               + sRR*wRR + sDD*wDD + sR2D*wR2D;
+                    float weightSum = wL+wR+wU+wD+wC+wRD+wRU+wLD+wLU+wRR+wDD+wR2D;
+                    vec3 reconstructed = accum / max(weightSum, 0.0001);
+
+                    vec3 localMin = min(min(sC, sR), min(sD, sRD));
+                    vec3 localMax = max(max(sC, sR), max(sD, sRD));
+                    vec3 localAverage = (sC + sR + sD + sRD) * 0.25;
+                    float edgeStrength = smoothstep(0.018, 0.16, gradientLength);
+                    float sharpness = mix(0.14, 0.05, edgeStrength);
+                    reconstructed += (reconstructed - localAverage) * sharpness;
+                    reconstructed = clamp(reconstructed, localMin - 0.020, localMax + 0.020);
+
+                    // Match the main cinematic pipeline's HDR exposure and AgX grading.
+                    vec3 c = agxToneMap(max(reconstructed, vec3(0.0)) * uExposure);
+                    c = pow(max(c, vec3(0.0)), vec3(1.08));
+                    c = mix(c, smoothstep(0.010, 0.990, c), 0.14);
+                    float lum = luminance(c);
+                    vec3 grade = mix(vec3(lum), c, 0.88);
+                    grade = mix(grade * vec3(0.87, 0.94, 1.01),
+                                grade * vec3(1.03, 0.99, 0.95),
+                                smoothstep(0.05, 0.58, lum));
+
+                    if (uNightVision > 0.01) {
+                        float irLum = pow(clamp(lum * 2.15, 0.0, 1.0), 0.74);
+                        float irSpot = smoothstep(0.92, 0.12, length((vUv - 0.5) * vec2(1.0, 1.12)));
+                        vec3 ir = vec3(irLum * 0.92, irLum * 0.99, irLum * 0.95) * (0.36 + 0.66 * irSpot);
+                        grade = mix(grade, ir, clamp(uNightVision, 0.0, 1.0));
+                    }
+
+                    float shadowMask = pow(clamp(1.0 - lum * 2.5, 0.0, 1.0), 1.75);
+                    float grain = fract(sin(dot(floor(vUv * uInputSize) + floor(uTime * 24.0),
+                                          vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+                    grade += grain * (0.0025 + 0.008 * shadowMask) * uFilmGrain;
+
+                    vec2 q = (vUv - 0.5) * vec2(1.0, 1.17);
+                    float radius = length(q);
+                    float vignette = smoothstep(0.94, 0.34, radius);
+                    grade *= mix(0.075, 1.0, pow(clamp(vignette, 0.0, 1.0), 1.28));
+                    float panicRim = smoothstep(0.24, 0.82, radius) * clamp(uPanic, 0.0, 1.0);
+                    grade = mix(grade, vec3(0.28, 0.005, 0.010), panicRim * 0.36);
+
+                    // The grain switch also disables animated display-space dither.
+                    float dither = (fract(sin(dot(vUv * uInputSize + uTime * 7.1,
+                                          vec2(12.9898, 78.233))) * 43758.5453) - 0.5)
+                                   / 255.0 * uFilmGrain;
+                    gl_FragColor = vec4(clamp(grade + vec3(dither), 0.0, 1.0), 1.0);
                 }
             `
         };
@@ -2562,7 +2794,9 @@
                 uPanic:       { value: 0.0 },
                 uHeartPulse:  { value: 0.0 },
                 uGlitch:      { value: 0.0 },
+                uFilmGrain:   { value: 1.0 },
                 uNightVision: { value: 0.0 },
+                uDigitalZoom: { value: 1.0 },
                 uCrack:       { value: 0.0 },
                 uBreathLow:   { value: 0.0 },
                 uMotion:      { value: new THREE.Vector2(0, 0) }
@@ -2586,7 +2820,9 @@
                 uniform float uPanic;
                 uniform float uHeartPulse;
                 uniform float uGlitch;
+                uniform float uFilmGrain;
                 uniform float uNightVision;
+                uniform float uDigitalZoom;
                 uniform float uCrack;
                 uniform float uBreathLow;
                 uniform vec2 uMotion;
@@ -2704,7 +2940,10 @@
                 }
 
                 void main() {
-                    vec2 uv = barrelDistort(vUv);
+                    // Digital zoom crops the already-rendered bodycam image; the lower
+                    // internal render scale then exposes the sensor's real pixel limits.
+                    vec2 digitalViewUV = (vUv - 0.5) / max(1.0, uDigitalZoom) + 0.5;
+                    vec2 uv = barrelDistort(digitalViewUV);
                     uv.x -= uMotion.x * 2.0 * (0.5 - vUv.y);
 
                     if (uGlitch > 0.01) {
@@ -2716,7 +2955,8 @@
                     vec3 crackData = computeLensCrack(uv);
                     uv += crackData.xy;
 
-                    vec4 bloodSample = texture2D(tBloodLens, uv);
+                    // Lens contamination stays fixed to the physical lens, not the zoomed scene.
+                    vec4 bloodSample = texture2D(tBloodLens, vUv);
                     vec2 bloodRefract = vec2(
                         sin(uv.y * 38.0 + uTime * 1.2),
                         cos(uv.x * 38.0)
@@ -2730,9 +2970,13 @@
 
                     // Fixed-focus wide-angle bodycam optics are sharpest in the center and subtly softer at the perimeter
                     float edgeFactor = smoothstep(0.30, 0.85, rad);
-                    vec3 sharpCol = sampleRCAS(sUv, px, uSharpness * (1.0 - edgeFactor * 0.65));
+                    float zoomDamage = clamp((uDigitalZoom - 1.0) / 3.0, 0.0, 1.0);
+                    vec2 digitalStep = px * (1.0 + zoomDamage * 1.8);
+                    vec2 digitalUv = floor(sUv / digitalStep) * digitalStep + digitalStep * 0.5;
+                    vec2 zoomUv = mix(sUv, digitalUv, zoomDamage * 0.46);
+                    vec3 sharpCol = sampleRCAS(zoomUv, digitalStep, uSharpness * (1.0 - edgeFactor * 0.65) * (1.0 - zoomDamage * 0.72));
 
-                    float caAmt = (0.0014 + uPanic * 0.0032 + uGlitch * 0.012) * edgeFactor;
+                    float caAmt = (0.0014 + uPanic * 0.0032 + uGlitch * 0.012 + zoomDamage * 0.0017) * edgeFactor;
                     vec2 caDir = fromCenter * caAmt;
                     float cR = texture2D(tDiffuse, clamp(sUv + caDir, 0.001, 0.999)).r;
                     float cB = texture2D(tDiffuse, clamp(sUv - caDir, 0.001, 0.999)).b;
@@ -2794,8 +3038,14 @@
                         hash12(vUv * uRes * 0.75 + tTick * 3.67 + 41.9)
                     ) - 0.5;
                     isoNoise = mix(isoNoise, vec3(isoNoise.g), uNightVision * 0.85);
-                    float grainStrength = mix(0.0025 + 0.008 * shadowMask, 0.018 + 0.035 * shadowMask, uNightVision) + uGlitch * 0.10;
+                    float filmGrainStrength = mix(0.0025 + 0.008 * shadowMask, 0.018 + 0.035 * shadowMask, uNightVision) + zoomDamage * (0.004 + 0.010 * shadowMask);
+                    // The film-grain option is authoritative: OFF means no sensor
+                    // noise, including during night vision, zoom or glitch events.
+                    // Gameplay glitch tearing and color separation remain independent.
+                    float grainStrength = filmGrainStrength * uFilmGrain;
                     grade += isoNoise * grainStrength;
+                    float zoomLevels = mix(255.0, 104.0, zoomDamage);
+                    grade = floor(clamp(grade, 0.0, 1.0) * zoomLevels + (hash12(floor(vUv * uRes * 0.5) + floor(uTime * 7.0)) - 0.5) * zoomDamage * 0.55) / zoomLevels;
 
                     grade -= sin(vUv.y * uRes.y * 0.9) * 0.0010 * (1.0 + uNightVision * 0.7);
 
@@ -2820,9 +3070,9 @@
 
                     grade = pow(clamp(grade, 0.0, 1.0), vec3(1.0 / 2.2));
 
-                    // Very subtle triangular dither prevents banding without turning
-                    // the dark image into visible static or macroblock noise.
-                    float dither = (ign(vUv * uRes + fract(uTime * 7.1) * 11.0) - 0.5) / 255.0;
+                    // Keep optional dither tied to the same camera-grain control.
+                    float dither = (ign(vUv * uRes + fract(uTime * 7.1) * 11.0) - 0.5)
+                                   / 255.0 * uFilmGrain;
                     gl_FragColor = vec4(clamp(grade + vec3(dither), 0.0, 1.0), 1.0);
                 }
             `
@@ -3060,6 +3310,49 @@
                 g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
                 o.connect(g); g.connect(this.master);
                 o.start(now); o.stop(now + 0.17);
+            }
+
+            // Short, human-like two-note whistle. The world-space HRTF panner lets
+            // the host hear a co-op player's whistle from that player's actual position.
+            playWhistleAt(x = 0, z = 0) {
+                if (!this.ready || !this.ctx || !this.master) return;
+                const now = this.ctx.currentTime;
+                const panner = this.createHRTFPanner(1.15, 34, 1.0);
+                this.setNodePos(panner, x, 1.42, z);
+                panner.connect(this.muffleFilter);
+                panner.connect(this.reverbSend);
+
+                const tones = [
+                    { delay: 0.00, start: 1180, end: 1580, duration: 0.22, level: 0.105 },
+                    { delay: 0.25, start: 1460, end: 1010, duration: 0.34, level: 0.095 }
+                ];
+                let remaining = tones.length;
+                for (const tone of tones) {
+                    const t = now + tone.delay;
+                    const osc = this.ctx.createOscillator();
+                    const band = this.ctx.createBiquadFilter();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(tone.start, t);
+                    osc.frequency.linearRampToValueAtTime(tone.end, t + tone.duration * 0.82);
+                    band.type = 'bandpass';
+                    band.frequency.value = 1850;
+                    band.Q.value = 0.9;
+                    gain.gain.setValueAtTime(0.001, t);
+                    gain.gain.linearRampToValueAtTime(tone.level, t + 0.025);
+                    gain.gain.setValueAtTime(tone.level, t + tone.duration * 0.62);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + tone.duration);
+                    osc.connect(band); band.connect(gain); gain.connect(panner);
+                    osc.onended = () => {
+                        try { osc.disconnect(); band.disconnect(); gain.disconnect(); } catch (_) {}
+                        remaining--;
+                        if (remaining <= 0) {
+                            try { panner.disconnect(); } catch (_) {}
+                        }
+                    };
+                    osc.start(t);
+                    osc.stop(t + tone.duration + 0.015);
+                }
             }
 
             playFootstep(surface, isSprint, isCrouch) {
@@ -4920,6 +5213,201 @@
         return window.__doorKit = { map: P.wrapTex(A, 1, 1, true), normal: P.wrapTex(ncv, 1, 1, false), rough: P.wrapTex(R, 1, 1, false), smudge: P.wrapTex(GC, 1, 1, true), floor: fl, leaf: [leaf(false), leaf(true)] };
     }
 
+    // =====================================================================
+    // CONTEXTUAL MONSTER DIALOGUE + VOICE ADAPTER
+    // Keep provider secrets on the server. The browser talks only to your
+    // same-origin/Cloudflare Worker endpoints; never put a Groq key in HTML.
+    // =====================================================================
+    window.AXON_AI_CONFIG = window.AXON_AI_CONFIG || {
+        enabled: true,
+        // Your deployed Cloudflare Worker. The API key stays inside Cloudflare.
+        apiBaseUrl: 'https://dry-surf-1432.bexlebeau30.workers.dev',
+        // These routes match the Worker code you deployed.
+        dialoguePath: '/monster-dialogue',
+        voicePath: '/monster-voice',
+        voiceEnabled: false, // Turn on after the voice-model adapter is configured.
+        voiceId: '',
+        dialogueTimeoutMs: 7500,
+        voiceTimeoutMs: 12000,
+        globalCooldownMs: 5200
+    };
+
+    class AxonMonsterVoice {
+        constructor(game) {
+            this.game = game;
+            this.lastGlobalAt = 0;
+            this.lastByEvent = new Map();
+            this.history = [];
+            this.busy = false;
+            this.subtitleTimer = 0;
+            this.activeSource = null;
+            this.lastLine = '';
+        }
+
+        get config() { return window.AXON_AI_CONFIG || {}; }
+        get baseUrl() { return String(this.config.apiBaseUrl || '').replace(/\/$/, ''); }
+        endpoint(path) { return this.baseUrl + path; }
+
+        async request(eventName, extra = {}) {
+            const cfg = this.config;
+            const now = performance.now();
+            const allowedEvents = new Set(['spotted', 'chase_started', 'heard_player', 'heard_sound', 'lost_player', 'locker_seen', 'locker_found', 'searching']);
+            if (!cfg.enabled || !this.baseUrl || !allowedEvents.has(eventName)) return;
+            if (this.game.state !== 'PLAYING' || this.game.multiplayer.role === 'guest' || this.busy) return;
+            if (now - this.lastGlobalAt < (Number(cfg.globalCooldownMs) || 5200)) return;
+            if (now - (this.lastByEvent.get(eventName) || 0) < 15000) return;
+
+            this.busy = true;
+            this.lastGlobalAt = now;
+            this.lastByEvent.set(eventName, now);
+            const g = this.game, m = g.monster, p = extra.player || g.player;
+            const hidden = !!p.hidingLocker;
+            const context = {
+                event: eventName,
+                monsterState: String(m.state || 'PATROL'),
+                monsterDistance: Number(m.pos.distanceTo(p.pos).toFixed(1)),
+                zone: g.getZoneName(p.pos.x, p.pos.z),
+                breakersRestored: p.breakersDone,
+                elevatorCalled: !!g.elevator.activated,
+                playerHidden: hidden,
+                monsterSawLockerEntry: !!m.sawHide,
+                lockerNumber: Number.isInteger(extra.lockerIndex) ? extra.lockerIndex + 1 : null,
+                flashlightOn: !!p.flashlightOn,
+                playerNoise: Number((p.noise || 0).toFixed(2)),
+                searchStage: String(m.lockerSearchStage || 'none'),
+                recentDialogue: this.history.slice(-4)
+            };
+
+            // Translate the game's internal event names to the exact event names
+            // accepted by the deployed Cloudflare Worker.
+            const workerEventMap = {
+                spotted: 'spotted_player',
+                chase_started: 'chase_started',
+                heard_player: 'searching',
+                heard_sound: 'searching',
+                lost_player: 'lost_sight',
+                locker_seen: 'saw_locker_entry',
+                locker_found: 'locker_approach',
+                searching: 'searching'
+            };
+            const workerEvent = workerEventMap[eventName] || 'searching';
+            const witnessedLocker = !!context.monsterSawLockerEntry &&
+                (workerEvent === 'saw_locker_entry' || workerEvent === 'locker_approach');
+            const workerPayload = {
+                event: workerEvent,
+                zone: context.zone,
+                monsterState: context.monsterState,
+                playerAction: extra.soundKind ? `heard ${extra.soundKind}` : eventName,
+                distance: context.monsterDistance,
+                sawPlayerEnterLocker: witnessedLocker,
+                lockerName: context.lockerNumber ? `Locker ${context.lockerNumber}` : '',
+                recentLines: context.recentDialogue
+            };
+
+            try {
+                const response = await this.fetchJsonWithTimeout(this.endpoint(cfg.dialoguePath || '/monster-dialogue'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(workerPayload)
+                }, Number(cfg.dialogueTimeoutMs) || 7500);
+                const raw = response && (response.text || response.dialogue || response.line);
+                const line = String(raw || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 180);
+                if (!line || line === this.lastLine) return;
+                this.lastLine = line;
+                this.history.push(line);
+                if (this.history.length > 8) this.history.shift();
+                this.showSubtitle(line);
+                if (cfg.voiceEnabled) this.playVoice(line, context).catch(error => console.warn('[AXON AI] Voice unavailable:', error && error.message ? error.message : error));
+            } catch (error) {
+                // The game remains fully playable if AI/voice is offline or rate-limited.
+                console.warn('[AXON AI] Dialogue unavailable:', error && error.message ? error.message : error);
+            } finally {
+                this.busy = false;
+            }
+        }
+
+        async fetchJsonWithTimeout(url, options, timeoutMs) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                const response = await fetch(url, { ...options, signal: controller.signal, credentials: 'omit' });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+                return data;
+            } finally { clearTimeout(timer); }
+        }
+
+        showSubtitle(line) {
+            const el = document.getElementById('monster-dialogue');
+            if (!el) return;
+            el.textContent = `SPECIMEN 09  //  “${line}”`;
+            el.style.display = 'block';
+            if (this.subtitleTimer) clearTimeout(this.subtitleTimer);
+            this.subtitleTimer = setTimeout(() => { el.style.display = 'none'; }, Math.max(3500, Math.min(6500, line.length * 48)));
+        }
+
+        async playVoice(text, context) {
+            const cfg = this.config;
+            if (!cfg.voiceEnabled || !this.baseUrl) return;
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), Number(cfg.voiceTimeoutMs) || 12000);
+            try {
+                const response = await fetch(this.endpoint(cfg.voicePath || '/api/monster-voice'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text, voiceId: cfg.voiceId || '', context: { event: context.event, mood: context.monsterState } }),
+                    signal: controller.signal,
+                    credentials: 'omit'
+                });
+                if (!response.ok) {
+                    const err = await response.json().catch(() => ({}));
+                    throw new Error(err.error || `Voice service HTTP ${response.status}`);
+                }
+
+                let audioBytes;
+                const contentType = (response.headers.get('content-type') || '').toLowerCase();
+                if (contentType.startsWith('audio/')) {
+                    audioBytes = await response.arrayBuffer();
+                } else {
+                    const payload = await response.json();
+                    if (payload.audioBase64) {
+                        const binary = atob(payload.audioBase64);
+                        const bytes = new Uint8Array(binary.length);
+                        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                        audioBytes = bytes.buffer;
+                    } else if (payload.audioUrl) {
+                        const audioResponse = await fetch(payload.audioUrl, { credentials: 'omit' });
+                        if (!audioResponse.ok) throw new Error(`Audio download HTTP ${audioResponse.status}`);
+                        audioBytes = await audioResponse.arrayBuffer();
+                    } else {
+                        throw new Error('Voice service response must contain audio bytes, audioBase64, or audioUrl.');
+                    }
+                }
+
+                const audio = this.game.audio;
+                if (!audio || !audio.ctx || !audio.monsterGain) throw new Error('Game audio is not initialized yet.');
+                const decoded = await audio.ctx.decodeAudioData(audioBytes.slice(0));
+                const source = audio.ctx.createBufferSource();
+                source.buffer = decoded;
+                source.connect(audio.monsterGain); // Existing HRTF panner makes the voice sound like it comes from the monster.
+                source.onended = () => { if (this.activeSource === source) this.activeSource = null; };
+                this.activeSource = source;
+                source.start(0);
+            } finally { clearTimeout(timer); }
+        }
+
+        reset() {
+            this.history.length = 0;
+            this.lastByEvent.clear();
+            this.lastLine = '';
+            this.busy = false;
+            if (this.subtitleTimer) clearTimeout(this.subtitleTimer);
+            const el = document.getElementById('monster-dialogue');
+            if (el) el.style.display = 'none';
+            if (this.activeSource) { try { this.activeSource.stop(); } catch (_) {} this.activeSource = null; }
+        }
+    }
+
     class AxonTapeGame {
             constructor() {
                 this.audio = new SpatialHorrorAudio();
@@ -4928,6 +5416,8 @@
                 this.quality = !this.isTouch ? 'ULTRA' : 'QUALITY';
                 this.sharpness = 0.85;
                 this.mouseSens = 1.0;
+                try { this.filmGrain = localStorage.getItem('axonFilmGrain') !== 'off'; }
+                catch (_) { this.filmGrain = true; }
 
                 this.canvas = document.getElementById('webgl-canvas');
                 this.ui = {
@@ -4936,6 +5426,7 @@
                     pause: document.getElementById('pause-screen'),
                     death: document.getElementById('death-screen'),
                     win: document.getElementById('win-screen'),
+                    elevatorFade: document.getElementById('elevator-fade'),
                     lockerSlats: document.getElementById('locker-slats'),
                     mobile: document.getElementById('mobile-controls'),
                     timestamp: document.getElementById('hud-timestamp'),
@@ -4970,6 +5461,11 @@
                     mpHudCode: document.getElementById('mp-hud-code'),
                     mpHudCount: document.getElementById('mp-hud-count'),
                     mpHudCopy: document.getElementById('btn-mp-hud-copy'),
+                    mpVoiceStatus: document.getElementById('mp-voice-status'),
+                    mpVoiceIntroStatus: document.getElementById('mp-voice-intro-status'),
+                    mpVoiceEnable: document.getElementById('btn-mp-voice-enable'),
+                    mpVoiceHud: document.getElementById('btn-mp-hud-voice'),
+                    zoom: document.getElementById('hud-zoom'),
                     vus: [1, 2, 3, 4, 5].map(i => document.getElementById(`vu-${i}`))
                 };
 
@@ -4978,9 +5474,15 @@
                     role: 'solo', peer: null, connection: null, connections: new Map(),
                     remotePlayers: new Map(), avatars: new Map(), roomCode: '', localId: '',
                     displayName: 'OFFICER', sendTimer: 0, connected: false,
-                    monsterTarget: null, lastSessionVersion: 0, reloadPending: false
+                    monsterTarget: null, lastSessionVersion: 0, reloadPending: false,
+                    voiceStream: null, voiceMuted: true, voiceCalls: new Map(), voiceNodes: new Map(),
+                    voiceCtx: null, voiceReverb: null, voiceRefreshTimer: 0
                 };
                 this.sessionVersion = 0;
+                this.zoomLevel = 1;
+                this.defaultCameraFov = 101;
+                this.soundEvents = [];
+                this.whistleReadyAt = 0;
 
                 // Wet Lens Blood Canvas fed into Pass 4 GLSL Shader
                 this.bloodCanvas = document.createElement('canvas');
@@ -5058,19 +5560,33 @@
                 this.worldMeshesForRay = [];
                 this.waterLeaks = [];
                 this.waterRipples = [];
+                this.soundEvents = [];
 
                 // Freight Elevator
                 this.elevator = {
                     gate: null,
+                    frameGroup: null,
+                    carGroup: null,
                     buttonPos: null,
                     escapeZone: null,
                     leds: [],
                     beaconLight: null,
                     beaconMat: null,
+                    outsideGroup: null,
                     activated: false,
                     openProgress: 0,
                     countdown: 12.0,
-                    grindTimer: 0
+                    grindTimer: 0,
+                    rideTimer: 0,
+                    rideStartCameraY: 0,
+                    rideStartCameraZ: 0,
+                    rideStartPlayerY: 0,
+                    rideStartCarY: 0,
+                    rideGateStartY: 0,
+                    rideLastGrind: 0,
+                    arrivalStarted: false,
+                    arrivalTimer: 0,
+                    arrivalRevealed: false
                 };
 
                 // Scripted Psychological Horror Triggers
@@ -5117,6 +5633,8 @@
                     state: 'PATROL',
                     target: null,
                     path: [],
+                    investigateHold: 0,
+                    lastHeardSoundAt: 0,
                     pathTimer: 0,
                     walkPhase: 0,
                     alertTimer: 0,
@@ -5124,8 +5642,12 @@
                     vocalTimer: 3.5,
                     sightCooldown: 0,
                     lookTarget: null,
-                    sawHide: false
+                    sawHide: false,
+                    rememberedLocker: null,
+                    lockerSearchStage: 'none',
+                    lockerSearchTimer: 0
                 };
+                this.aiVoice = new AxonMonsterVoice(this);
 
                 // Death Sequence Bodycam Physics
                 this.deathCam = {
@@ -5139,9 +5661,11 @@
                 // Timing & 3-Ray Multi-Bounce GI State
                 this.clock = new THREE.Clock();
                 this.fixedStep = 1 / 30;
-                this.perfRenderScale = 0.32;
-                this.perfMinRenderScale = 0.18;
-                this.perfCullDistance = 23.0;
+                this.perfRenderScale = 0.76;
+                this.perfMinRenderScale = 0.58;
+                this.perfMaxRenderScale = 0.92;
+                this.perfCullDistance = 29.0;
+                this.perfShadowTimer = 0;
                 this.perfCullEntries = [];
                 this.perfCullTimer = 0;
                 this.perfHudTimer = 0;
@@ -5230,8 +5754,8 @@
                     this.scene.fog = new THREE.FogExp2(0x080e10, 0.056);
                     this.defaultFogColor = this.scene.fog.color.clone();
                     this.defaultFogDensity = this.scene.fog.density;
-                    this.performanceFogColor = new THREE.Color(0x030608);
-                    this.performanceFogDensity = 0.066;
+                    this.performanceFogColor = new THREE.Color(0x080e10);
+                    this.performanceFogDensity = 0.058;
 
                     // 360° Subterranean Morgue Reflection Chamber (IBL)
                     // Gives wet concrete puddles, surgical chrome & gore rich grazing reflections
@@ -5276,7 +5800,8 @@
                         console.warn('PMREM IBL skipped:', e);
                     }
 
-                    this.camera = new THREE.PerspectiveCamera(101, window.innerWidth / window.innerHeight, 0.06, 55);
+                    this.defaultCameraFov = 101;
+                    this.camera = new THREE.PerspectiveCamera(this.defaultCameraFov, window.innerWidth / window.innerHeight, 0.06, 55);
                     this.scene.add(this.camera);
 
                     this.ambientFill = new THREE.AmbientLight(0x050a0c, 0.042);
@@ -5370,6 +5895,9 @@
                         depthBuffer: true, stencilBuffer: false
                     });
                     ({ mat: this.perfOutputMat, sc: this.perfOutputScene } = makePass(FastPerfOutputShader));
+                    const grainValue = this.filmGrain ? 1.0 : 0.0;
+                    this.postMat.uniforms.uFilmGrain.value = grainValue;
+                    this.perfOutputMat.uniforms.uFilmGrain.value = grainValue;
                 }
 
             // =================================================================
@@ -6639,6 +7167,7 @@
                     const slot = this.emergencyLightPool[i];
                     const fixture = i < count ? nearest[i] : null;
                     if (!fixture) {
+                        slot.light.visible = false;
                         slot.light.intensity = 0;
                         slot.light.position.set(0, -50, 0);
                         slot.target.position.set(0, -50, 0);
@@ -6646,6 +7175,7 @@
                         continue;
                     }
                     const beamAngle = t * radiansPerSecond + fixture.phase;
+                    slot.light.visible = true;
                     slot.fixture = fixture;
                     slot.light.position.set(fixture.pos.x, fixture.pos.y + 0.055, fixture.pos.z);
                     slot.target.position.set(
@@ -6669,10 +7199,13 @@
                 // exist and they follow the fixtures nearest you, so a huge map costs the same as a small one.
                 const cols = [0x8ea8a4, 0x90b4ac, 0xa2bdb4, 0x769cb4, 0xb8a47a];
                 const seen = new Set(), cells = [];
-                for (let gz = 0; gz < GRID_H; gz++) for (let gx = 0; gx < GRID_W; gx++) {
-                    if (MAP_ROWS[gz][gx] === '.' && !(gx < 23 && gz < 22) && (gx * 7 + gz * 13) % 15 === 0) cells.push([gx, gz]);
+                const maxWingFixtures = 112;
+                for (let gz = 0; gz < GRID_H && cells.length < maxWingFixtures; gz++) for (let gx = 0; gx < GRID_W && cells.length < maxWingFixtures; gx++) {
+                    if (MAP_ROWS[gz][gx] === '.' && !(gx < 23 && gz < 22) && (gx * 7 + gz * 13) % 18 === 0) cells.push([gx, gz]);
                 }
-                EXTRA_WAYPOINTS.forEach((w, i) => { if (i % 4 !== 3) cells.push([w[0], w[1]]); });
+                EXTRA_WAYPOINTS.forEach((w, i) => {
+                    if (cells.length < maxWingFixtures && i % 5 === 0) cells.push([w[0], w[1]]);
+                });
                 const c = document.createElement('canvas'); c.width = c.height = 128;
                 const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
                 gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -6721,6 +7254,7 @@
                     for (let i = 0; i < pool.length; i++) {
                         const slot = pool[i], f = picked[i];
                         if (i > 1 || !f) {
+                            slot.l.visible = false;
                             slot.l.intensity = 0;
                             slot.l.position.set(0, -50, 0);
                             slot.fx = null;
@@ -6879,9 +7413,80 @@
                 const frameGroup = new THREE.Group();
                 frameGroup.position.set(p.x, 0, zWall);
 
+                // A real open-front elevator car sits behind the landing gate.
+                // The old solid black cavity hid the interior and made the lift look flat.
                 const cavity = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.2, 0.5), new THREE.MeshBasicMaterial({ color: 0x050806 }));
                 cavity.position.set(0, 1.6, 0.28);
-                frameGroup.add(cavity);
+                cavity.visible = false;
+
+                const carGroup = new THREE.Group();
+                carGroup.position.set(p.x, 0, zWall);
+                const carSteel = new THREE.MeshStandardMaterial({ color: 0x353b40, roughness: 0.46, metalness: 0.86, envMapIntensity: 1.35 });
+                const carDark = new THREE.MeshStandardMaterial({ color: 0x111619, roughness: 0.72, metalness: 0.38 });
+                const carTrim = new THREE.MeshStandardMaterial({ color: 0x777e82, roughness: 0.28, metalness: 0.94 });
+                const carFloorMat = new THREE.MeshStandardMaterial({ color: 0x777f84, roughness: 0.52, metalness: 0.82 });
+                const cabBox = (w, h, d, mat, x, y, z, parent = carGroup) => {
+                    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+                    mesh.position.set(x, y, z);
+                    mesh.receiveShadow = true;
+                    parent.add(mesh);
+                    return mesh;
+                };
+                // Diamond-plate floor and reinforced edges.
+                cabBox(2.94, 0.10, 3.04, carFloorMat, 0, 0.02, 1.48);
+                cabBox(3.00, 0.16, 0.12, carTrim, 0, 0.08, 0.08);
+                cabBox(3.00, 0.12, 0.12, carTrim, 0, 0.08, 2.92);
+                // Deep steel side walls, rear wall and roof; the front remains open for the gate.
+                cabBox(0.12, 2.82, 2.88, carSteel, -1.43, 1.49, 1.50);
+                cabBox(0.12, 2.82, 2.88, carSteel,  1.43, 1.49, 1.50);
+                cabBox(2.82, 2.82, 0.12, carSteel, 0, 1.49, 2.90);
+                cabBox(2.94, 0.12, 3.00, carDark, 0, 2.91, 1.48);
+                // Wall ribs and waist rails catch the bodycam light.
+                for (const side of [-1, 1]) {
+                    for (let i = 0; i < 5; i++) cabBox(0.035, 2.55, 0.045, carTrim, side * 1.355, 1.45, 0.42 + i * 0.48);
+                    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.35, 10), carTrim);
+                    rail.rotation.z = Math.PI / 2;
+                    rail.position.set(side * 1.30, 0.98, 1.48);
+                    carGroup.add(rail);
+                }
+                // Recessed ceiling light: the diffuser sits clearly below the roof
+                // underside so it cannot be hidden inside the ceiling geometry.
+                const cabLampHousing = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.16, 0.055, 0.48),
+                    new THREE.MeshStandardMaterial({ color: 0x171b1e, roughness: 0.52, metalness: 0.72 })
+                );
+                cabLampHousing.position.set(0, 2.795, 1.18);
+                carGroup.add(cabLampHousing);
+                const cabLamp = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.94, 0.025, 0.32),
+                    new THREE.MeshStandardMaterial({
+                        color: 0xfff0d0, emissive: 0xffd28a, emissiveIntensity: 3.2,
+                        roughness: 0.28, metalness: 0.0
+                    })
+                );
+                cabLamp.position.set(0, 2.752, 1.18);
+                carGroup.add(cabLamp);
+                // Real cabin illumination follows the car during the ride.
+                const cabLight = new THREE.PointLight(0xffd9a2, 24, 10.5, 1.8);
+                cabLight.position.set(0, 2.64, 1.18);
+                cabLight.castShadow = false;
+                carGroup.add(cabLight);
+                // Small secondary bounce light keeps the rear wall and floor readable.
+                const cabBounce = new THREE.PointLight(0xc8d9e8, 5.5, 6.0, 2.0);
+                cabBounce.position.set(0, 1.85, 2.35);
+                cabBounce.castShadow = false;
+                carGroup.add(cabBounce);
+                const cabEmergency = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.035, 0.035), new THREE.MeshBasicMaterial({ color: 0x9d1915 }));
+                cabEmergency.position.set(0, 2.70, 2.78);
+                carGroup.add(cabEmergency);
+
+                // Static shaft guide rails make the ascent readable through the open gate.
+                const shaftMat = new THREE.MeshStandardMaterial({ color: 0x20262a, roughness: 0.62, metalness: 0.78 });
+                for (const sx of [-1.66, 1.66]) {
+                    const guide = new THREE.Mesh(new THREE.BoxGeometry(0.075, 24, 0.10), shaftMat);
+                    guide.position.set(sx, 11.8, 1.45);
+                    frameGroup.add(guide);
+                }
 
                 const gate = new THREE.Group();
                 const barMat = new THREE.MeshStandardMaterial({ color: 0x42474d, roughness: 0.30, metalness: 0.90, envMapIntensity: 1.7 });
@@ -6993,12 +7598,121 @@
                 bx2(0.12, 0.12, 0.07, steel, 2.02, 1.78, -0.1);
 
                 this.scene.add(frameGroup);
+                this.scene.add(carGroup);
+
+                // Surface exit environment, built at the top of the lift shaft.
+                // It is deliberately lightweight: simple geometry and baked-looking
+                // materials keep the ending friendly to Chromebook performance.
+                const surfaceGroup = new THREE.Group();
+                surfaceGroup.position.set(p.x, 18.0, zWall);
+                const surfBox = (w, h, d, mat, x, y, z) => {
+                    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+                    mesh.position.set(x, y, z);
+                    surfaceGroup.add(mesh);
+                    return mesh;
+                };
+                // The exterior uses baked/unlit surface colors so it remains readable
+                // even though the underground scene uses extremely low ambient light.
+                const asphaltMat = new THREE.MeshBasicMaterial({ color: 0x30383c });
+                const concreteMat = new THREE.MeshBasicMaterial({ color: 0x737a78 });
+                const curbMat = new THREE.MeshBasicMaterial({ color: 0x4c5558 });
+                const yellowLineMat = new THREE.MeshBasicMaterial({ color: 0xd6b45b });
+                const whiteLineMat = new THREE.MeshBasicMaterial({ color: 0xb8c3c2 });
+                const fenceMat = new THREE.MeshBasicMaterial({ color: 0x30383c });
+                const foliageMatA = new THREE.MeshBasicMaterial({ color: 0x263c37 });
+                const foliageMatB = new THREE.MeshBasicMaterial({ color: 0x354940 });
+                const trunkMat = new THREE.MeshBasicMaterial({ color: 0x39352e });
+                const skyMat = new THREE.MeshBasicMaterial({ color: 0x647d8b, side: THREE.DoubleSide, fog: false });
+                const sky = new THREE.Mesh(new THREE.PlaneGeometry(150, 68), skyMat);
+                sky.position.set(0, 25, -72);
+                surfaceGroup.add(sky);
+                const horizonMat = new THREE.MeshBasicMaterial({ color: 0x52666a, side: THREE.DoubleSide });
+                const horizon = new THREE.Mesh(new THREE.PlaneGeometry(150, 19), horizonMat);
+                horizon.position.set(0, 4.2, -66);
+                surfaceGroup.add(horizon);
+
+                // One continuous apron and access road at the elevator floor height.
+                surfBox(38, 0.22, 70, asphaltMat, 0, -0.11, -33);
+                surfBox(13, 0.10, 15, concreteMat, 0, -0.035, -5.5);
+                surfBox(0.18, 0.018, 50, yellowLineMat, 0, 0.012, -31);
+                for (let z = -8; z >= -52; z -= 5.5) {
+                    surfBox(0.12, 0.02, 2.4, whiteLineMat, -2.8, 0.015, z);
+                    surfBox(0.12, 0.02, 2.4, whiteLineMat, 2.8, 0.015, z);
+                }
+                // Raised kerbs and low perimeter walls frame the way to the surface.
+                for (const side of [-1, 1]) {
+                    surfBox(0.34, 0.30, 58, curbMat, side * 8.0, 0.15, -31);
+                    surfBox(0.16, 1.12, 48, fenceMat, side * 9.1, 0.56, -32);
+                    for (let z = -9; z >= -55; z -= 3.0) {
+                        surfBox(0.12, 1.48, 0.12, fenceMat, side * 9.1, 0.74, z);
+                    }
+                    surfBox(0.10, 0.10, 48, fenceMat, side * 9.1, 1.28, -32);
+                }
+                // A readable surface-access sign beyond the lift apron.
+                surfBox(6.8, 1.75, 0.24, fenceMat, 0, 3.15, -17.5);
+                const signCanvas = document.createElement('canvas');
+                signCanvas.width = 768; signCanvas.height = 192;
+                const sg = signCanvas.getContext('2d');
+                const signGrad = sg.createLinearGradient(0, 0, 0, 192);
+                signGrad.addColorStop(0, '#263438'); signGrad.addColorStop(1, '#111b1e');
+                sg.fillStyle = signGrad; sg.fillRect(0, 0, 768, 192);
+                sg.strokeStyle = '#b8a26c'; sg.lineWidth = 7; sg.strokeRect(10, 10, 748, 172);
+                sg.fillStyle = '#e8e1cc'; sg.textAlign = 'center';
+                sg.font = 'bold 54px monospace'; sg.fillText('ST. JUDE MEMORIAL', 384, 82);
+                sg.font = 'bold 30px monospace'; sg.fillStyle = '#d2bd83'; sg.fillText('SURFACE ACCESS  //  EXIT', 384, 139);
+                const signTex = new THREE.CanvasTexture(signCanvas);
+                signTex.encoding = THREE.sRGBEncoding;
+                const signFace = new THREE.Mesh(new THREE.PlaneGeometry(6.45, 1.52), new THREE.MeshBasicMaterial({ map: signTex }));
+                signFace.position.set(0, 3.15, -17.34);
+                surfaceGroup.add(signFace);
+
+                // Distant silhouettes give the exit a real outdoor horizon.
+                const distantBuildingMat = new THREE.MeshBasicMaterial({ color: 0x3c4a4d });
+                surfBox(13, 8, 9, distantBuildingMat, -18, 4, -53);
+                surfBox(17, 10, 11, distantBuildingMat, 19, 5, -57);
+                const windowMat = new THREE.MeshBasicMaterial({ color: 0xb3a47c });
+                for (const side of [-1, 1]) {
+                    for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
+                        const wx = side < 0 ? -22 + col * 1.8 : 14 + col * 2.0;
+                        surfBox(0.72, 0.92, 0.035, windowMat, wx, 2.2 + row * 1.8, -47 - row * 0.2);
+                    }
+                }
+                // Low-poly trees and shrubs along the fence, intentionally capped in count.
+                for (const side of [-1, 1]) {
+                    for (let i = 0; i < 6; i++) {
+                        const z = -7 - i * 7.2;
+                        const x = side * (11.0 + (i % 2) * 1.2);
+                        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.20, 2.0, 6), trunkMat);
+                        trunk.position.set(x, 1.0, z); surfaceGroup.add(trunk);
+                        const crown = new THREE.Mesh(new THREE.ConeGeometry(1.05, 3.0, 7), i % 2 ? foliageMatA : foliageMatB);
+                        crown.position.set(x, 3.0, z); surfaceGroup.add(crown);
+                        const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.72, 0), foliageMatB);
+                        bush.position.set(side * 10.4, 0.62, z - 1.7); bush.scale.set(1.4, 0.8, 1.1); surfaceGroup.add(bush);
+                    }
+                }
+                // Surface lamps use emissive bulbs; no real-time shadow maps are needed.
+                for (const z of [-8, -27, -46]) {
+                    for (const side of [-1, 1]) {
+                        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 5.4, 7), fenceMat);
+                        pole.position.set(side * 6.5, 2.7, z); surfaceGroup.add(pole);
+                        surfBox(0.85, 0.10, 0.30, new THREE.MeshBasicMaterial({ color: 0xffe0a2 }), side * 6.5, 5.42, z);
+                    }
+                }
+                const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(2.8, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffd49b }));
+                sunDisc.position.set(9, 11, -50); surfaceGroup.add(sunDisc);
+                surfaceGroup.visible = false;
+                this.scene.add(surfaceGroup);
+
                 this.elevator.gate = gate;
+                this.elevator.frameGroup = frameGroup;
+                this.elevator.carGroup = carGroup;
+                this.elevator.outsideGroup = surfaceGroup;
                 this.elevator.leds = leds;
                 this.elevator.beaconLight = beaconLight;
                 this.elevator.beaconMat = beaconMat;
                 this.elevator.buttonPos = new THREE.Vector3(p.x + 1.1, 1.42, zWall - 0.35);
-                this.elevator.escapeZone = new THREE.Vector3(p.x, 1.4, zWall - 0.35);
+                // The escape trigger is inside the car, not outside the landing gate.
+                this.elevator.escapeZone = new THREE.Vector3(p.x, 0, zWall + 1.15);
             }
 
             buildAutopsyTheater(rustMat, wetGoreMat, bagTex, puddleTex) {
@@ -7761,6 +8475,7 @@
                 const halfZ = horiz ? 0.22 : CELL * 0.48;
                 this.doors.push({
                     pivot,
+                    pivotBaseX: pivot.position.x,
                     center: new THREE.Vector3(p.x, 1.35, p.z),
                     isOpen: false,
                     angle: 0,
@@ -7770,6 +8485,8 @@
                     boardCount: 0,
                     boardPlanks,
                     breakTimer: 0,
+                    monsterAttackTimer: 0,
+                    impact: 0,
                     collider: { minX: p.x - halfX, maxX: p.x + halfX, minZ: p.z - halfZ, maxZ: p.z + halfZ }
                 });
             }
@@ -7811,21 +8528,63 @@
                 const hp = new THREE.Vector3(-W / 2 + 0.03, 0, D / 2 + 0.018);
                 const hinge = new THREE.Group(); hinge.position.copy(hp); g.add(hinge);
                 const dW = 0.758, dH = 2.02, dT = 0.028, cx = dW / 2 + 0.012, cy = 0.165 + dH / 2;
-                add(bx(dW, dH, dT), paint, cx, cy, 0, hinge, 1);
+                // The original full-width leaf covered the back of both vents, so
+                // the player was looking at a solid metal sheet from inside.
+                // Build the leaf as separate steel sections around two real apertures.
+                const ventW = 0.54, ventH = 0.40, sideW = (dW - ventW) * 0.5;
+                const panelBottom = 0.165, panelTop = panelBottom + dH;
+                const ventBands = [0.46, 1.90];
+                // Narrow side cheeks remain solid for strength.
+                add(bx(sideW, dH, dT), paint, cx - dW * 0.5 + sideW * 0.5, cy, 0, hinge, 1);
+                add(bx(sideW, dH, dT), paint, cx + dW * 0.5 - sideW * 0.5, cy, 0, hinge, 1);
+                // Solid bridges between and beyond the two vent openings.
+                const ranges = [
+                    [panelBottom, ventBands[0] - ventH * 0.5],
+                    [ventBands[0] + ventH * 0.5, ventBands[1] - ventH * 0.5],
+                    [ventBands[1] + ventH * 0.5, panelTop]
+                ];
+                for (const [y0, y1] of ranges) {
+                    const hh = Math.max(0.025, y1 - y0);
+                    add(bx(dW, hh, dT), paint, cx, (y0 + y1) * 0.5, 0, hinge, 1);
+                }
+                // Reinforced vent lips on BOTH faces. The openings remain empty so
+                // the camera can see the actual corridor through the angled louvers.
+                const lipMat = M.steel;
+                for (const vy of ventBands) {
+                    for (const side of [-1, 1]) {
+                        const z = side * (dT * 0.5 + 0.008);
+                        add(bx(ventW, 0.018, 0.022), lipMat, cx, vy - ventH * 0.5, z, hinge);
+                        add(bx(ventW, 0.018, 0.022), lipMat, cx, vy + ventH * 0.5, z, hinge);
+                        add(bx(0.018, ventH, 0.022), lipMat, cx - ventW * 0.5, vy, z, hinge);
+                        add(bx(0.018, ventH, 0.022), lipMat, cx + ventW * 0.5, vy, z, hinge);
+                    }
+                }
+                // Angled louvres are duplicated on both faces: from inside, the
+                // player sees the inner set instead of the opaque back of the door.
+                const dm = new THREE.Object3D();
+                // Seven thinner louvres per vent leave noticeably wider sight gaps.
+                // Keeping both faces preserves the metal construction without making
+                // the inside camera stare into a dense stack of steel blades.
+                const slatGeo = bx(0.5, 0.012, 0.032);
+                const slats = new THREE.InstancedMesh(slatGeo, paint, 28); let si = 0;
+                for (const side of [-1, 1]) {
+                    for (const vy of ventBands) {
+                        for (let k = 0; k < 7; k++) {
+                            dm.position.set(cx, vy - 0.15 + k * 0.05, side * (dT * 0.5 + 0.014));
+                            dm.rotation.set(side * 0.52, 0, 0);
+                            dm.updateMatrix();
+                            slats.setMatrixAt(si++, dm.matrix);
+                        }
+                    }
+                }
+                slatGeo.computeVertexNormals();
+                slats.instanceMatrix.needsUpdate = true;
+                slats.frustumCulled = false; slats.receiveShadow = true; hinge.add(slats);
+                // Small rolled edge strips preserve the finished sheet-metal look.
                 add(bx(0.02, dH, 0.032), paint, 0.022, cy, -0.026, hinge);
                 add(bx(0.02, dH, 0.032), paint, dW + 0.002, cy, -0.026, hinge);
                 add(bx(dW, 0.02, 0.032), paint, cx, 0.175, -0.026, hinge);
                 add(bx(dW, 0.02, 0.032), paint, cx, 0.155 + dH, -0.026, hinge);
-                // Louvred vents: dark recess + 18 angled slats (instanced)
-                const dm = new THREE.Object3D(), slats = new THREE.InstancedMesh(G.slat, paint, 18); let si = 0;
-                for (const vy of [1.9, 0.46]) {
-                    add(bx(0.54, 0.4, 0.008), M.dark, cx, vy, dT / 2 + 0.001, hinge);
-                    for (let k = 0; k < 9; k++) {
-                        dm.position.set(cx, vy - 0.17 + k * 0.0425, dT / 2 + 0.014); dm.rotation.set(0.62, 0, 0); dm.updateMatrix();
-                        slats.setMatrixAt(si++, dm.matrix);
-                    }
-                }
-                slats.frustumCulled = false; slats.receiveShadow = true; hinge.add(slats);
                 // Rivets along both edges
                 const riv = new THREE.InstancedMesh(G.rivet, M.chrome, 16); let ri = 0;
                 dm.rotation.set(0, 0, 0); dm.scale.set(1, 1, 0.6);
@@ -7852,7 +8611,10 @@
 
                 this.lockers.push({
                     pos: pos.clone(),
-                    insidePos: pos.clone().add(new THREE.Vector3(0, STAND_EYE - 0.08, 0)),
+                    // Place the bodycam at the upper-vent center and slightly deeper
+                    // inside the locker. The old 1.58m eye height faced the solid bridge
+                    // between the two vents, so the camera saw only the back of the door.
+                    insidePos: pos.clone().addScaledVector(frontDir, -0.055).add(new THREE.Vector3(0, 1.90, 0)),
                     exitPos: pos.clone().addScaledVector(frontDir, 1.02),
                     lookYaw: Math.atan2(-frontDir.x, -frontDir.z),
                     collider, g, hinge, handle, hp, front: frontDir.clone(),
@@ -8230,7 +8992,7 @@
                 window.addEventListener('keydown', (e) => {
                     this.keys[e.code] = true;
                     if (this.state !== 'PLAYING') {
-                        if (this.state === 'PAUSED' && (e.code === 'KeyP' || e.code === 'Escape')) {
+                        if (this.state === 'PAUSED' && e.code === 'Escape') {
                             this.resumeGame();
                         }
                         return;
@@ -8250,10 +9012,13 @@
 
                     if (e.code === 'KeyF') this.toggleFlashlight();
                     if (e.code === 'KeyN') this.toggleNightVision();
+                    if (e.code === 'KeyZ' && !e.repeat) this.cycleDigitalZoom();
+                    if (e.code === 'KeyV' && !e.repeat) this.mpVoiceToggleMute();
                     if (e.code === 'KeyC' || e.code === 'ControlLeft') this.toggleCrouch();
                     if (e.code === 'KeyE') this.tryInteract();
                     if (e.code === 'KeyB' && !e.repeat) this.tryBoardDoor();
-                    if (e.code === 'KeyP' || e.code === 'Escape') this.pauseGame();
+                    if (e.code === 'KeyP' && !e.repeat) this.whistle();
+                    if (e.code === 'Escape') this.pauseGame();
                 });
 
                 window.addEventListener('keyup', (e) => {
@@ -8359,6 +9124,8 @@
                 bindTap('t-ir', () => this.toggleNightVision());
                 bindTap('t-crouch', () => this.toggleCrouch());
                 bindTap('t-run', () => { this.touchRun = !this.touchRun; });
+                bindTap('t-zoom', () => this.cycleDigitalZoom());
+                bindTap('t-whistle', () => this.whistle());
 
                 // Sensitivity & RCAS Sharpness Sliders (Intro + Pause synced)
                 const syncSens = (val) => {
@@ -8378,10 +9145,29 @@
                     if (s2) s2.value = val; if (v2) v2.textContent = this.sharpness.toFixed(2);
                 };
 
+                const syncFilmGrain = (enabled) => {
+                    this.filmGrain = !!enabled;
+                    const value = this.filmGrain ? 1.0 : 0.0;
+                    if (this.postMat?.uniforms?.uFilmGrain) this.postMat.uniforms.uFilmGrain.value = value;
+                    if (this.perfOutputMat?.uniforms?.uFilmGrain) this.perfOutputMat.uniforms.uFilmGrain.value = value;
+                    const introToggle = document.getElementById('film-grain-toggle');
+                    const pauseToggle = document.getElementById('pause-film-grain-toggle');
+                    if (introToggle) introToggle.checked = this.filmGrain;
+                    if (pauseToggle) pauseToggle.checked = this.filmGrain;
+                    const introState = document.getElementById('film-grain-state');
+                    const pauseState = document.getElementById('pause-film-grain-state');
+                    if (introState) introState.textContent = this.filmGrain ? 'ON' : 'OFF';
+                    if (pauseState) pauseState.textContent = this.filmGrain ? 'ON' : 'OFF';
+                    try { localStorage.setItem('axonFilmGrain', this.filmGrain ? 'on' : 'off'); } catch (_) {}
+                };
+
                 document.getElementById('sens-slider')?.addEventListener('input', (e) => syncSens(e.target.value));
                 document.getElementById('pause-sens')?.addEventListener('input', (e) => syncSens(e.target.value));
                 document.getElementById('sharp-slider')?.addEventListener('input', (e) => syncSharp(e.target.value));
                 document.getElementById('pause-sharp')?.addEventListener('input', (e) => syncSharp(e.target.value));
+                document.getElementById('film-grain-toggle')?.addEventListener('change', (e) => syncFilmGrain(e.target.checked));
+                document.getElementById('pause-film-grain-toggle')?.addEventListener('change', (e) => syncFilmGrain(e.target.checked));
+                syncFilmGrain(this.filmGrain);
 
                 // Quality Preset Buttons
                 [['q-perf', 'PERFORMANCE'], ['q-qual', 'QUALITY'], ['q-ultra', 'ULTRA'],
@@ -8400,6 +9186,19 @@
                 document.getElementById('btn-mp-join')?.addEventListener('click', () => this.joinMultiplayer(this.ui.mpCodeInput ? this.ui.mpCodeInput.value : ''));
                 document.getElementById('btn-mp-copy')?.addEventListener('click', () => this.copyMultiplayerCode());
                 document.getElementById('btn-mp-hud-copy')?.addEventListener('click', () => this.copyMultiplayerCode());
+                document.getElementById('btn-mp-voice-enable')?.addEventListener('click', () => this.mpVoiceEnable());
+                document.getElementById('btn-mp-hud-voice')?.addEventListener('click', () => this.mpVoiceToggleMute());
+            }
+
+            cycleDigitalZoom() {
+                const levels = [1, 2, 4];
+                const current = levels.indexOf(this.zoomLevel || 1);
+                this.zoomLevel = levels[(current + 1) % levels.length];
+                if (this.postMat && this.postMat.uniforms.uDigitalZoom) this.postMat.uniforms.uDigitalZoom.value = this.zoomLevel;
+                if (this.perfOutputMat && this.perfOutputMat.uniforms.uDigitalZoom) this.perfOutputMat.uniforms.uDigitalZoom.value = this.zoomLevel;
+                if (this.onResize && this.renderer) this.onResize();
+                if (this.ui && this.ui.zoom) this.ui.zoom.textContent = `ZOOM ${this.zoomLevel.toFixed(1)}X`;
+                this.showToast(`BODYCAM DIGITAL ZOOM: ${this.zoomLevel.toFixed(1)}X`);
             }
 
             // =================================================================
@@ -8443,6 +9242,7 @@
                 if (this.ui.mpHudCode) this.ui.mpHudCode.textContent = this.multiplayer.roomCode;
                 const count = 1 + this.multiplayer.remotePlayers.size;
                 if (this.ui.mpHudCount) this.ui.mpHudCount.textContent = `${count} PLAYER${count === 1 ? '' : 'S'}`;
+                this.mpVoiceUpdateControls();
             }
 
             copyMultiplayerCode() {
@@ -8473,6 +9273,7 @@
                 try {
                     const peer = new window.Peer(peerId, this.mpPeerOptions());
                     this.multiplayer.peer = peer;
+                    peer.on('call', call => this.mpVoiceAcceptCall(call));
                     peer.on('open', id => {
                         this.multiplayer.localId = id;
                         this.multiplayer.connected = true;
@@ -8517,6 +9318,7 @@
                 try {
                     const peer = new window.Peer(undefined, this.mpPeerOptions());
                     this.multiplayer.peer = peer;
+                    peer.on('call', call => this.mpVoiceAcceptCall(call));
                     peer.on('open', () => {
                         this.multiplayer.localId = peer.id;
                         const conn = peer.connect('axon-tape-' + code.toLowerCase(), { reliable: true, serialization: 'json' });
@@ -8573,14 +9375,29 @@
                         remote.pitch = Number(data.pitch) || 0;
                         remote.crouching = !!data.crouching;
                         remote.flashlightOn = !!data.flashlightOn;
+                        const wasHiding = !!remote.hiding;
                         remote.hiding = !!data.hiding;
+                        remote.hideTransition = !wasHiding && remote.hiding;
                         remote.hideX = Number(data.hideX) || 0;
                         remote.hideZ = Number(data.hideZ) || 0;
                         remote.holdingBreath = !!data.holdingBreath;
                         remote.noise = Math.max(0, Math.min(1, Number(data.noise) || 0));
+                        const incomingVoiceAvailable = !!data.voiceAvailable;
+                        if (!remote.voiceStateKnown || remote.voiceAvailable !== incomingVoiceAvailable) remote.voiceStateUpdatedAt = performance.now();
+                        remote.voiceAvailable = incomingVoiceAvailable;
+                        remote.voiceMuted = data.voiceMuted !== undefined ? !!data.voiceMuted : true;
+                        remote.voiceStateKnown = true;
+                        const remoteSoundNow = performance.now() / 1000;
+                        const remoteStepGap = remote.noise > 0.82 ? 0.34 : 0.62;
+                        if (remote.noise > 0.25 && remoteSoundNow - (remote.lastSoundAt || 0) >= remoteStepGap) {
+                            this.emitSound(remote.pos, Math.min(1, remote.noise), 'teammate movement', remote.id);
+                            remote.lastSoundAt = remoteSoundNow;
+                        }
+                        remote.lastNoise = remote.noise;
                         remote.caught = false;
+                        this.mpVoiceRefreshMesh();
                         this.mpUpdateAvatar(remote);
-                        if (this.elevator.activated && this.elevator.openProgress >= 0.96 && this.elevator.escapeZone && remote.pos.distanceTo(this.elevator.escapeZone) < 1.95) {
+                        if (this.elevator.activated && this.elevator.openProgress >= 0.96 && this.elevator.escapeZone && remote.pos.distanceTo(this.elevator.escapeZone) < 0.95) {
                             this.triggerVictory();
                         }
                     } else if (data.type === 'action') {
@@ -8618,13 +9435,355 @@
                 }
             }
 
+            mpVoiceUpdateControls() {
+                const mp = this.multiplayer;
+                const live = !!mp.voiceStream;
+                const label = !live ? 'VOICE OFF' : (mp.voiceMuted ? 'MIC MUTED' : 'MIC LIVE');
+                const color = !live ? 'text-neutral-400' : (mp.voiceMuted ? 'text-amber-300' : 'text-emerald-300');
+                if (this.ui.mpVoiceStatus) {
+                    this.ui.mpVoiceStatus.textContent = label;
+                    this.ui.mpVoiceStatus.className = `ml-2 ${color}`;
+                }
+                if (this.ui.mpVoiceIntroStatus) {
+                    this.ui.mpVoiceIntroStatus.textContent = !live ? 'PROXIMITY VOICE: DISABLED' : (mp.voiceMuted ? 'MICROPHONE READY • MUTED' : 'MICROPHONE LIVE • PROXIMITY AUDIO ACTIVE');
+                    this.ui.mpVoiceIntroStatus.className = `text-[10px] ${color}`;
+                }
+                const buttonText = !live ? 'ENABLE MIC' : (mp.voiceMuted ? 'UNMUTE MIC' : 'MUTE MIC');
+                if (this.ui.mpVoiceEnable) this.ui.mpVoiceEnable.textContent = buttonText;
+                if (this.ui.mpVoiceHud) this.ui.mpVoiceHud.textContent = buttonText;
+            }
+
+            mpVoiceEnsureContext() {
+                const mp = this.multiplayer;
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return null;
+                if (!mp.voiceCtx) {
+                    try {
+                        mp.voiceCtx = new AudioContextClass();
+                        mp.voiceCtx.resume().catch(() => {});
+                    } catch (err) {
+                        console.warn('Proximity voice audio context unavailable:', err);
+                        mp.voiceCtx = null;
+                    }
+                }
+                if (mp.voiceCtx && mp.voiceCtx.state === 'suspended') mp.voiceCtx.resume().catch(() => {});
+                if (mp.voiceCtx && !mp.voiceReverb) {
+                    try {
+                        const ctx = mp.voiceCtx;
+                        const convolver = ctx.createConvolver();
+                        const wet = ctx.createGain();
+                        const duration = 0.82;
+                        const length = Math.floor(ctx.sampleRate * duration);
+                        const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+                        for (let channel = 0; channel < 2; channel++) {
+                            const data = impulse.getChannelData(channel);
+                            for (let i = 0; i < length; i++) {
+                                const t = i / length;
+                                const early = i < ctx.sampleRate * 0.055 ? 1.35 : 1;
+                                data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 3.4) * 0.22 * early;
+                            }
+                        }
+                        convolver.buffer = impulse;
+                        wet.gain.value = 0.16;
+                        convolver.connect(wet);
+                        wet.connect(ctx.destination);
+                        mp.voiceReverb = { convolver, wet };
+                    } catch (err) {
+                        console.warn('Proximity voice room reverb unavailable:', err);
+                    }
+                }
+                return mp.voiceCtx;
+            }
+
+            async mpVoiceEnable() {
+                const mp = this.multiplayer;
+                if (mp.voiceStream) {
+                    this.mpVoiceToggleMute();
+                    return;
+                }
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.isSecureContext) {
+                    this.mpVoiceSetStatus('MICROPHONE NEEDS A SECURE HTTPS PAGE AND BROWSER SUPPORT.', true);
+                    return;
+                }
+                this.mpVoiceSetStatus('REQUESTING MICROPHONE PERMISSION…');
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            echoCancellation: { ideal: true },
+                            noiseSuppression: { ideal: true },
+                            autoGainControl: { ideal: true },
+                            channelCount: { ideal: 1 },
+                            sampleRate: { ideal: 48000 },
+                            latency: { ideal: 0.02 }
+                        },
+                        video: false
+                    });
+                    // If the player left or changed rooms while the prompt was open, stop the new stream.
+                    if (this.multiplayer !== mp) {
+                        stream.getTracks().forEach(track => track.stop());
+                        return;
+                    }
+                    mp.voiceStream = stream;
+                    mp.voiceMuted = false;
+                    stream.getAudioTracks().forEach(track => { track.enabled = true; });
+                    this.mpVoiceEnsureContext();
+                    this.mpVoiceUpdateControls();
+                    this.mpVoiceRefreshMesh(true);
+                    this.mpVoiceSetStatus(mp.connected ? 'PROXIMITY VOICE CONNECTING…' : 'MIC READY — CREATE OR JOIN A CO-OP ROOM.');
+                    this.showToast('MICROPHONE READY — VOICE GETS QUIETER WITH DISTANCE');
+                } catch (err) {
+                    const reason = err && (err.name || err.message) ? (err.name || err.message) : 'permission denied';
+                    this.mpVoiceSetStatus(`MICROPHONE UNAVAILABLE: ${reason}`, true);
+                }
+            }
+
+            mpVoiceToggleMute() {
+                const mp = this.multiplayer;
+                if (!mp.voiceStream) {
+                    this.mpVoiceEnable();
+                    return;
+                }
+                mp.voiceMuted = !mp.voiceMuted;
+                mp.voiceStream.getAudioTracks().forEach(track => { track.enabled = !mp.voiceMuted; });
+                this.mpVoiceUpdateControls();
+                this.mpVoiceSetStatus(mp.voiceMuted ? 'MICROPHONE MUTED.' : 'MICROPHONE LIVE — PROXIMITY AUDIO ACTIVE.');
+            }
+
+            mpVoiceSetStatus(message, isError = false) {
+                if (this.ui.mpVoiceIntroStatus) {
+                    this.ui.mpVoiceIntroStatus.textContent = message;
+                    this.ui.mpVoiceIntroStatus.className = `text-[10px] ${isError ? 'text-rose-300' : 'text-neutral-400'}`;
+                }
+                if (this.ui.mpStatus && isError) this.mpSetStatus(message, true);
+            }
+
+            mpVoiceShouldInitiate(remoteId, remoteAvailable) {
+                const mp = this.multiplayer;
+                if (!mp.voiceStream || !mp.localId) return false;
+                if (!remoteAvailable) return true;
+                return String(mp.localId).localeCompare(String(remoteId)) < 0;
+            }
+
+            mpVoiceRefreshMesh(force = false) {
+                const mp = this.multiplayer;
+                if (!mp.peer || !mp.localId || mp.role === 'solo' || !mp.connected) return;
+                for (const [id, remote] of mp.remotePlayers) {
+                    if (!id || id === mp.localId || !remote.voiceStateKnown) continue;
+                    const remoteAvailable = !!remote.voiceAvailable;
+                    // Let the latest peer voice-capability flag propagate before electing
+                    // one caller; this avoids simultaneous crossed offers on room join.
+                    if (remote.voiceStateUpdatedAt && performance.now() - remote.voiceStateUpdatedAt < 420) continue;
+                    let current = mp.voiceCalls.get(id);
+                    const shouldInitiate = this.mpVoiceShouldInitiate(id, remoteAvailable);
+                    if (current && (current.outgoing !== shouldInitiate || current.remoteVoiceAtStart !== remoteAvailable)) {
+                        this.mpVoiceDropCall(id);
+                        current = null;
+                    }
+                    if (shouldInitiate && !current && mp.voiceStream) {
+                        try {
+                            const call = mp.peer.call(id, mp.voiceStream, { metadata: { game: 'AXON_TAPE_04', mode: 'proximity' } });
+                            if (call) this.mpVoiceBindCall(id, call, true, remoteAvailable);
+                        } catch (err) {
+                            console.warn('Could not create proximity voice connection:', err);
+                        }
+                    }
+                }
+            }
+
+            mpVoiceAcceptCall(call) {
+                const mp = this.multiplayer;
+                if (!call || !call.peer || mp.role === 'solo') return;
+                const id = call.peer;
+                let remote = mp.remotePlayers.get(id);
+                if (!remote) remote = this.mpEnsureRemote(id, 'OFFICER');
+                // Once both clients have exchanged voice state, only the elected caller may start a call.
+                if (remote.voiceStateKnown && this.mpVoiceShouldInitiate(id, !!remote.voiceAvailable)) {
+                    try { call.close(); } catch (_) {}
+                    return;
+                }
+                const current = mp.voiceCalls.get(id);
+                if (current) {
+                    try { call.close(); } catch (_) {}
+                    return;
+                }
+                try {
+                    call.answer(mp.voiceStream || undefined);
+                    this.mpVoiceBindCall(id, call, false, !!remote.voiceAvailable);
+                } catch (err) {
+                    console.warn('Could not answer proximity voice call:', err);
+                    try { call.close(); } catch (_) {}
+                }
+            }
+
+            mpVoiceBindCall(id, call, outgoing, remoteAvailable) {
+                const mp = this.multiplayer;
+                const record = { call, outgoing: !!outgoing, remoteVoiceAtStart: !!remoteAvailable };
+                mp.voiceCalls.set(id, record);
+                call.on('stream', stream => {
+                    if (mp.voiceCalls.get(id) !== record) return;
+                    this.mpVoiceAttachStream(id, stream);
+                    this.mpVoiceSetStatus('PROXIMITY VOICE CONNECTED.');
+                });
+                const cleanup = () => {
+                    if (mp.voiceCalls.get(id) !== record) return;
+                    mp.voiceCalls.delete(id);
+                    this.mpVoiceRemoveAudio(id);
+                };
+                call.on('close', cleanup);
+                call.on('error', cleanup);
+            }
+
+            mpVoiceAttachStream(id, stream) {
+                const mp = this.multiplayer;
+                this.mpVoiceRemoveAudio(id);
+                const ctx = this.mpVoiceEnsureContext();
+                if (ctx && ctx.createPanner) {
+                    try {
+                        const source = ctx.createMediaStreamSource(stream);
+                        const panner = ctx.createPanner();
+                        panner.panningModel = 'HRTF';
+                        panner.distanceModel = 'inverse';
+                        panner.refDistance = 1.45;
+                        panner.maxDistance = 30;
+                        panner.rolloffFactor = 1.12;
+                        const filter = ctx.createBiquadFilter();
+                        filter.type = 'lowpass';
+                        filter.frequency.value = 18000;
+                        const gain = ctx.createGain();
+                        gain.gain.value = 0.90;
+                        const reverbSend = ctx.createGain();
+                        reverbSend.gain.value = 0.075;
+                        source.connect(panner);
+                        panner.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(ctx.destination);
+                        if (mp.voiceReverb && mp.voiceReverb.convolver) {
+                            filter.connect(reverbSend);
+                            reverbSend.connect(mp.voiceReverb.convolver);
+                        }
+                        mp.voiceNodes.set(id, { source, panner, filter, gain, reverbSend, stream });
+                        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+                        return;
+                    } catch (err) {
+                        console.warn('3D voice panner fallback:', err);
+                    }
+                }
+                const audio = document.createElement('audio');
+                audio.autoplay = true;
+                audio.playsInline = true;
+                audio.srcObject = stream;
+                audio.style.display = 'none';
+                document.body.appendChild(audio);
+                audio.play().catch(() => {});
+                mp.voiceNodes.set(id, { audio, stream });
+            }
+
+            mpVoiceRemoveAudio(id) {
+                const node = this.multiplayer && this.multiplayer.voiceNodes && this.multiplayer.voiceNodes.get(id);
+                if (!node) return;
+                ['source', 'panner', 'filter', 'gain', 'reverbSend'].forEach(key => {
+                    try { if (node[key] && node[key].disconnect) node[key].disconnect(); } catch (_) {}
+                });
+                if (node.audio) {
+                    try { node.audio.pause(); node.audio.srcObject = null; node.audio.remove(); } catch (_) {}
+                }
+                this.multiplayer.voiceNodes.delete(id);
+            }
+
+            mpVoiceDropCall(id) {
+                const mp = this.multiplayer;
+                const record = mp.voiceCalls.get(id);
+                if (record && record.call) {
+                    try { record.call.close(); } catch (_) {}
+                }
+                mp.voiceCalls.delete(id);
+                this.mpVoiceRemoveAudio(id);
+            }
+
+            mpVoiceUpdateSpatial() {
+                const mp = this.multiplayer;
+                if (!mp.voiceNodes || !mp.voiceNodes.size) return;
+                const ctx = mp.voiceCtx;
+                if (ctx && ctx.listener && this.player) {
+                    const listener = ctx.listener;
+                    const fwdX = -Math.sin(this.player.yaw), fwdZ = -Math.cos(this.player.yaw);
+                    if (listener.positionX) {
+                        listener.positionX.value = this.player.pos.x;
+                        listener.positionY.value = this.player.eyeH || 1.55;
+                        listener.positionZ.value = this.player.pos.z;
+                        listener.forwardX.value = fwdX;
+                        listener.forwardY.value = 0;
+                        listener.forwardZ.value = fwdZ;
+                        listener.upX.value = 0; listener.upY.value = 1; listener.upZ.value = 0;
+                    } else if (listener.setPosition) {
+                        listener.setPosition(this.player.pos.x, this.player.eyeH || 1.55, this.player.pos.z);
+                        listener.setOrientation(fwdX, 0, fwdZ, 0, 1, 0);
+                    }
+                }
+                for (const [id, node] of mp.voiceNodes) {
+                    const remote = mp.remotePlayers.get(id);
+                    if (!remote) continue;
+                    const dx = remote.pos.x - this.player.pos.x;
+                    const dz = remote.pos.z - this.player.pos.z;
+                    const distance = Math.hypot(dx, dz);
+                    if (node.panner) {
+                        const y = 1.45;
+                        if (node.panner.positionX) {
+                            node.panner.positionX.value = remote.pos.x;
+                            node.panner.positionY.value = y;
+                            node.panner.positionZ.value = remote.pos.z;
+                        } else if (node.panner.setPosition) node.panner.setPosition(remote.pos.x, y, remote.pos.z);
+                        let doorBlocked = false;
+                        const vx = remote.pos.x - this.player.pos.x;
+                        const vz = remote.pos.z - this.player.pos.z;
+                        const lenSq = vx * vx + vz * vz;
+                        for (const door of this.doors) {
+                            if (door.isOpen || door.angle > 0.72 || lenSq < 0.01) continue;
+                            const t = THREE.MathUtils.clamp(((door.center.x - this.player.pos.x) * vx + (door.center.z - this.player.pos.z) * vz) / lenSq, 0, 1);
+                            const px = this.player.pos.x + vx * t;
+                            const pz = this.player.pos.z + vz * t;
+                            if (Math.hypot(door.center.x - px, door.center.z - pz) < 0.72) { doorBlocked = true; break; }
+                        }
+                        const clear = distance < 1.5 || (this.hasLineOfSight(this.player.pos, remote.pos) && !doorBlocked);
+                        // HRTF supplies direction and inverse-distance falloff. Occluding walls
+                        // and closed doors softly remove high frequencies and a little level.
+                        const distanceAir = THREE.MathUtils.clamp((distance - 2) / 28, 0, 1);
+                        const cutoff = clear ? (17800 - distanceAir * 5200) : 1050;
+                        const wallLevel = clear ? 0.90 : 0.62;
+                        if (node.filter && ctx) node.filter.frequency.setTargetAtTime(cutoff, ctx.currentTime, 0.20);
+                        if (node.gain && ctx) node.gain.gain.setTargetAtTime(remote.voiceMuted ? 0 : wallLevel, ctx.currentTime, 0.18);
+                    } else if (node.audio) {
+                        node.audio.volume = Math.max(0, Math.min(1, (1 - distance / 25) * 0.9));
+                        node.audio.muted = !!remote.voiceMuted;
+                    }
+                }
+            }
+
+            mpVoiceStopAll(stopLocalStream = true) {
+                const mp = this.multiplayer;
+                if (!mp) return;
+                for (const id of Array.from(mp.voiceCalls ? mp.voiceCalls.keys() : [])) this.mpVoiceDropCall(id);
+                for (const id of Array.from(mp.voiceNodes ? mp.voiceNodes.keys() : [])) this.mpVoiceRemoveAudio(id);
+                if (stopLocalStream && mp.voiceStream) {
+                    mp.voiceStream.getTracks().forEach(track => { try { track.stop(); } catch (_) {} });
+                    mp.voiceStream = null;
+                    mp.voiceMuted = true;
+                }
+                if (stopLocalStream && mp.voiceCtx) {
+                    try { mp.voiceCtx.close(); } catch (_) {}
+                    mp.voiceCtx = null;
+                }
+            }
+
             mpEnsureRemote(id, name) {
                 let remote = this.multiplayer.remotePlayers.get(id);
                 if (!remote) {
                     remote = {
                         id, name: String(name || 'OFFICER').slice(0, 16), pos: new THREE.Vector3(),
                         yaw: 0, pitch: 0, crouching: false, flashlightOn: true, hiding: false,
-                        hideX: 0, hideZ: 0, holdingBreath: false, noise: 0, caught: false
+                        hideX: 0, hideZ: 0, holdingBreath: false, noise: 0, caught: false,
+                        voiceAvailable: false, voiceMuted: true, voiceStateKnown: false,
+                        voiceStateUpdatedAt: 0, lastNoise: 0, lastSoundAt: 0
                     };
                     this.multiplayer.remotePlayers.set(id, remote);
                     this.mpCreateAvatar(remote);
@@ -8705,6 +9864,7 @@
             }
 
             mpRemoveRemote(id) {
+                this.mpVoiceDropCall(id);
                 this.multiplayer.remotePlayers.delete(id);
                 const avatar = this.multiplayer.avatars.get(id);
                 if (avatar) {
@@ -8738,7 +9898,18 @@
 
             mpApplyGuestAction(peerId, action) {
                 if (this.multiplayer.role !== 'host' || !action) return;
-                if (action.type === 'breaker' && Number.isInteger(action.index)) {
+                if (action.type === 'whistle') {
+                    const remote = this.multiplayer.remotePlayers.get(peerId);
+                    const now = performance.now();
+                    if (remote && now - (remote.lastWhistleAt || 0) >= 3500) {
+                        remote.lastWhistleAt = now;
+                        const origin = remote.hiding
+                            ? new THREE.Vector3(remote.hideX, 0, remote.hideZ)
+                            : remote.pos;
+                        this.emitSound(origin, 1.0, 'whistle', `whistle-${peerId}`);
+                        this.audio.playWhistleAt(origin.x, origin.z);
+                    }
+                } else if (action.type === 'breaker' && Number.isInteger(action.index)) {
                     const b = this.breakers[action.index];
                     if (b && !b.done) {
                         b.done = true; b.leverPivot.rotation.x = -0.62;
@@ -8801,18 +9972,20 @@
                         flashlightOn: this.player.flashlightOn, hiding: !!this.player.hidingLocker,
                         hideX: this.player.hidingLocker ? this.player.hidingLocker.pos.x : 0,
                         hideZ: this.player.hidingLocker ? this.player.hidingLocker.pos.z : 0,
-                        holdingBreath: this.player.holdingBreath, noise: this.player.noise });
+                        holdingBreath: this.player.holdingBreath, noise: this.player.noise,
+                        voiceAvailable: !!mp.voiceStream, voiceMuted: !!mp.voiceMuted });
                 }
                 for (const p of mp.remotePlayers.values()) {
                     players.push({ id: p.id, name: p.name, x: p.pos.x, z: p.pos.z, yaw: p.yaw,
                         crouching: p.crouching, flashlightOn: p.flashlightOn, hiding: p.hiding,
-                        hideX: p.hideX, hideZ: p.hideZ, holdingBreath: p.holdingBreath, noise: p.noise });
+                        hideX: p.hideX, hideZ: p.hideZ, holdingBreath: p.holdingBreath, noise: p.noise,
+                        voiceAvailable: !!p.voiceAvailable, voiceMuted: !!p.voiceMuted });
                 }
                 return {
                     type: 'world', phase: this.state, playTime: this.playTime, lives: this.lives,
                     sessionVersion: this.sessionVersion,
                     breakers: this.breakers.map(b => !!b.done),
-                    doors: this.doors.map(d => ({ isOpen: !!d.isOpen, angle: d.angle, targetAngle: d.targetAngle, boardCount: d.boardCount })),
+                    doors: this.doors.map(d => ({ isOpen: !!d.isOpen, angle: d.angle, targetAngle: d.targetAngle, boardCount: d.boardCount, impact: d.impact || 0 })),
                     elevator: { activated: this.elevator.activated, countdown: this.elevator.countdown, openProgress: this.elevator.openProgress },
                     emergencyActive: this.emergencyActive,
                     monster: { x: this.monster.pos.x, z: this.monster.pos.z, yaw: this.monster.yaw, state: this.monster.state },
@@ -8848,6 +10021,7 @@
                         d.isOpen = !!state.isOpen; d.targetAngle = Number(state.targetAngle) || 0;
                         d.boardCount = Math.max(0, Math.min(3, Number(state.boardCount) || 0));
                         d.boardPlanks.forEach((plank, j) => plank.visible = j < d.boardCount);
+                        d.impact = Math.max(d.impact || 0, Number(state.impact) || 0);
                         d.angle = THREE.MathUtils.lerp(d.angle, Number(state.angle) || 0, 0.35);
                         d.pivot.rotation.y = d.angle;
                     });
@@ -8879,10 +10053,20 @@
                     remote.crouching = !!p.crouching; remote.flashlightOn = !!p.flashlightOn;
                     remote.hiding = !!p.hiding; remote.hideX = Number(p.hideX) || 0; remote.hideZ = Number(p.hideZ) || 0;
                     remote.holdingBreath = !!p.holdingBreath; remote.noise = Number(p.noise) || 0;
+                    const incomingVoiceAvailable = !!p.voiceAvailable;
+                    if (!remote.voiceStateKnown || remote.voiceAvailable !== incomingVoiceAvailable) remote.voiceStateUpdatedAt = performance.now();
+                    remote.voiceAvailable = incomingVoiceAvailable;
+                    remote.voiceMuted = p.voiceMuted !== undefined ? !!p.voiceMuted : true;
+                    remote.voiceStateKnown = true;
                     this.mpUpdateAvatar(remote);
                 });
                 for (const id of Array.from(this.multiplayer.remotePlayers.keys())) if (!seen.has(id)) this.mpRemoveRemote(id);
-                if (data.phase === 'VICTORY' && this.state !== 'VICTORY') this.triggerVictory();
+                this.mpVoiceRefreshMesh();
+                if (data.phase === 'ELEVATOR_RIDE' && this.state !== 'ELEVATOR_RIDE' && this.state !== 'VICTORY') this.triggerVictory();
+                if (data.phase === 'VICTORY' && this.state !== 'VICTORY') {
+                    if (this.state !== 'ELEVATOR_RIDE') this.triggerVictory();
+                    this.finishElevatorRide();
+                }
                 if (data.phase === 'GAMEOVER' && this.state !== 'GAMEOVER') {
                     this.state = 'GAMEOVER';
                     this.ui.hud.classList.add('hidden');
@@ -8898,13 +10082,20 @@
                 const mp = this.multiplayer;
                 if (mp.role === 'solo' || !mp.peer) return;
                 mp.sendTimer += dt;
+                mp.voiceRefreshTimer = (mp.voiceRefreshTimer || 0) + dt;
+                if (mp.voiceRefreshTimer >= 0.45) {
+                    mp.voiceRefreshTimer = 0;
+                    this.mpVoiceRefreshMesh();
+                }
+                this.mpVoiceUpdateSpatial();
                 if (mp.role === 'guest') {
                     if (mp.connected && mp.connection && mp.connection.open && mp.sendTimer >= 0.06) {
                         mp.sendTimer = 0;
                         const p = this.player, h = p.hidingLocker;
                         try { mp.connection.send({ type: 'player', name: mp.displayName, x: p.pos.x, z: p.pos.z, yaw: p.yaw,
                             pitch: p.pitch, crouching: p.crouching, flashlightOn: p.flashlightOn, hiding: !!h,
-                            hideX: h ? h.pos.x : 0, hideZ: h ? h.pos.z : 0, holdingBreath: p.holdingBreath, noise: p.noise }); } catch (_) {}
+                            hideX: h ? h.pos.x : 0, hideZ: h ? h.pos.z : 0, holdingBreath: p.holdingBreath, noise: p.noise,
+                            voiceAvailable: !!mp.voiceStream, voiceMuted: !!mp.voiceMuted }); } catch (_) {}
                     }
                 } else if (mp.role === 'host' && mp.sendTimer >= 0.10) {
                     mp.sendTimer = 0;
@@ -8919,6 +10110,11 @@
             closeMultiplayer(showMessage = true) {
                 const mp = this.multiplayer;
                 if (!mp) return;
+                this.mpVoiceStopAll(!!showMessage);
+                const keepVoiceStream = !showMessage ? mp.voiceStream : null;
+                const keepVoiceMuted = !showMessage ? mp.voiceMuted : true;
+                const keepVoiceCtx = !showMessage ? mp.voiceCtx : null;
+                const keepVoiceReverb = !showMessage ? mp.voiceReverb : null;
                 for (const conn of mp.connections ? mp.connections.values() : []) {
                     try { if (conn && conn.open) conn.send({ type: 'roomClosed' }); conn.close(); } catch (_) {}
                 }
@@ -8929,9 +10125,12 @@
                     role: 'solo', peer: null, connection: null, connections: new Map(),
                     remotePlayers: new Map(), avatars: new Map(), roomCode: '', localId: '',
                     displayName: this.mpGetName(), sendTimer: 0, connected: false,
-                    monsterTarget: null, lastSessionVersion: 0, reloadPending: false
+                    monsterTarget: null, lastSessionVersion: 0, reloadPending: false,
+                    voiceStream: keepVoiceStream, voiceMuted: keepVoiceMuted, voiceCalls: new Map(), voiceNodes: new Map(),
+                    voiceCtx: keepVoiceCtx, voiceReverb: keepVoiceReverb, voiceRefreshTimer: 0
                 };
                 this.mpSetHud(false);
+                this.mpVoiceUpdateControls();
                 if (showMessage) this.mpSetStatus('LEFT CO-OP ROOM.');
             }
 
@@ -9001,7 +10200,7 @@
                 if (!this._perfMaterialStates) this._perfMaterialStates = new Map();
                 if (!this._perfTextureStates) this._perfTextureStates = new Map();
                 if (!this.scene) return;
-                const costlyMaps = ['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'displacementMap', 'clearcoatMap', 'clearcoatRoughnessMap', 'envMap'];
+                const costlyMaps = ['bumpMap', 'displacementMap', 'clearcoatMap', 'clearcoatRoughnessMap', 'envMap'];
                 const textureProps = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'displacementMap', 'emissiveMap', 'alphaMap', 'clearcoatMap', 'clearcoatRoughnessMap', 'envMap'];
                 this.scene.traverse(obj => {
                     if (!obj.isMesh || !obj.material) return;
@@ -9020,11 +10219,10 @@
                             mat.clearcoat = 0;
                             mat.transmission = 0;
                             mat.sheen = 0;
-                            mat.envMapIntensity = 0;
-                            // The wall/rust materials are authored as highly metallic.
-                            // With IBL disabled in Performance mode that makes them nearly black.
-                            if (mat.name === 'AxonHospitalWall') mat.metalness = 0.24;
-                            else if (mat.name === 'AxonRustSteel') mat.metalness = 0.48;
+                            mat.envMapIntensity = Math.min(original.scalars.envMapIntensity === undefined ? 1.0 : original.scalars.envMapIntensity, 0.48);
+                            // Keep normal, roughness, metalness and AO maps active; they
+                            // carry most of the perceived material detail. Only the most
+                            // expensive secondary layers are removed in this preset.
                         } else {
                             for (const key of costlyMaps) mat[key] = original.maps[key];
                             for (const key of ['clearcoat', 'transmission', 'sheen', 'envMapIntensity', 'metalness']) mat[key] = original.scalars[key];
@@ -9033,7 +10231,7 @@
                             const tex = mat[key];
                             if (!tex || !tex.isTexture) continue;
                             if (!this._perfTextureStates.has(tex)) this._perfTextureStates.set(tex, tex.anisotropy || 1);
-                            tex.anisotropy = enabled ? 1 : this._perfTextureStates.get(tex);
+                            tex.anisotropy = enabled ? Math.min(4, this.maxAniso || 4) : this._perfTextureStates.get(tex);
                         }
                         mat.needsUpdate = true;
                     }
@@ -9061,6 +10259,17 @@
             }
 
             updatePerformanceLightingAndEvents(dt, t) {
+                // Keep a small number of the nearest authored ceiling lights active.
+                // updateWingLights has a dedicated top-two low-cost path for Performance.
+                this.updateWingLights(dt);
+
+                // Refresh the single flashlight shadow intermittently instead of every frame.
+                this.perfShadowTimer = (this.perfShadowTimer || 0) + dt;
+                if (this.flashCore && this.player && this.player.flashlightOn && !this.player.hidingLocker && this.perfShadowTimer >= 0.16) {
+                    this.flashCore.shadow.needsUpdate = true;
+                    this.perfShadowTimer = 0;
+                }
+
                 // Keep essential door/elevator gameplay, skip decorative animation systems.
                 for (const d of this.doors) {
                     const error = d.targetAngle - d.angle;
@@ -9072,6 +10281,9 @@
                         d.angularVelocity = 0;
                     }
                     d.pivot.rotation.y = d.angle;
+                    d.impact = Math.max(0, (d.impact || 0) - dt * 3.8);
+                    d.pivot.rotation.z = Math.sin(t * 52 + d.center.x * 0.7) * d.impact * 0.026;
+                    d.pivot.position.x = (d.pivotBaseX || 0) + Math.sin(t * 47 + d.center.z) * d.impact * 0.012;
                     d.moving = Math.abs(d.targetAngle - d.angle) > 0.018 || Math.abs(d.angularVelocity) > 0.025;
                 }
 
@@ -9089,7 +10301,7 @@
                         this.elevator.openProgress = Math.min(1, this.elevator.openProgress + dt * 0.85);
                         if (this.elevator.gate) this.elevator.gate.position.y = this.elevator.openProgress * 2.55;
                         this.ui.elevTimer.textContent = 'FREIGHT GATE OPEN — ENTER ELEVATOR TO ESCAPE!';
-                        if (this.player.pos.distanceTo(this.elevator.escapeZone) < 1.95) this.triggerVictory();
+                        if (this.player.pos.distanceTo(this.elevator.escapeZone) < 0.95) this.triggerVictory();
                     }
                 }
             }
@@ -9104,29 +10316,29 @@
                     }
                     if (this.camera) {
                         if (this.defaultCameraFar === undefined) this.defaultCameraFar = this.camera.far;
-                        this.camera.far = perfMode ? Math.min(this.defaultCameraFar, 42) : this.defaultCameraFar;
+                        this.camera.far = perfMode ? Math.min(this.defaultCameraFar, 54) : this.defaultCameraFar;
                         this.camera.updateProjectionMatrix();
                     }
                     this.fixedStep = perfMode ? (1 / 15) : (1 / 30);
                     this.applyPerformanceLightBudget(perfMode);
                     this.applyPerformanceMaterialBudget(perfMode);
                     if (perfMode) {
-                        this.perfCullDistance = 23.0;
+                        this.perfCullDistance = 29.0;
                         this.updatePerformanceCulling(true);
                     } else if (this.perfCullEntries) {
                         for (const e of this.perfCullEntries) e.object.visible = e.baseVisible;
                     }
 
-                    if (this.ambientFill) this.ambientFill.intensity = perfMode ? 0.025 : 0.042;
-                    if (this.hemisphereFill) this.hemisphereFill.intensity = perfMode ? 0.036 : 0.052;
-                    if (this.flashCore) this.flashCore.castShadow = !perfMode;
+                    if (this.ambientFill) this.ambientFill.intensity = perfMode ? 0.034 : 0.042;
+                    if (this.hemisphereFill) this.hemisphereFill.intensity = perfMode ? 0.045 : 0.052;
+                    if (this.flashCore) this.flashCore.castShadow = true;
                     if (this.flashHotspot) this.flashHotspot.visible = !perfMode;
                     if (this.renderer) {
-                        this.renderer.shadowMap.enabled = !perfMode;
+                        this.renderer.shadowMap.enabled = true;
                         this.renderer.shadowMap.autoUpdate = !perfMode;
                     }
                     if (this.scene) {
-                        this.scene.environment = (perfMode || this._torchOffDarkness)
+                        this.scene.environment = this._torchOffDarkness
                             ? null
                             : (this.defaultEnvironment || null);
                     }
@@ -9142,8 +10354,8 @@
                     let shadowSize = 2048;
 
                     if (preset === 'PERFORMANCE') {
-                        resScale = this.perfRenderScale || 0.32;
-                        shadowSize = 256;
+                        resScale = this.perfRenderScale || 0.76;
+                        shadowSize = 512;
                     } else if (preset === 'ULTRA') {
                         resScale = Math.min(Math.max(dpr, 1.25), 1.5);
                         shadowSize = 4096;
@@ -9189,7 +10401,8 @@
                     const w = Math.max(320, window.innerWidth);
                     const h = Math.max(240, window.innerHeight);
                     const perf = this.quality === 'PERFORMANCE';
-                    const renderRatio = perf ? (this.perfRenderScale || 0.48) : (this.resScale || 1.0);
+                    const zoomScale = (this.zoomLevel || 1) >= 4 ? 0.52 : (this.zoomLevel || 1) >= 2 ? 0.76 : 1.0;
+                    const renderRatio = (perf ? (this.perfRenderScale || 0.76) : (this.resScale || 1.0)) * zoomScale;
                     const rw = Math.max(perf ? 180 : 320, Math.floor(w * renderRatio));
                     const rh = Math.max(perf ? 120 : 240, Math.floor(h * renderRatio));
                     const outW = Math.max(320, w);
@@ -9206,6 +10419,7 @@
                     this.rtBodycamLow.setSize(rw, rh);
                     this.rtFSRFull.setSize(outW, outH);
                     if (this.rtPerfScene) this.rtPerfScene.setSize(rw, rh);
+                    if (this.perfOutputMat && this.perfOutputMat.uniforms.uInputSize) this.perfOutputMat.uniforms.uInputSize.value.set(rw, rh);
 
                     const bw = Math.max(90, rw >> 1);
                     const bh = Math.max(60, rh >> 1);
@@ -9276,6 +10490,7 @@
                 this.updateEmergencyLights(0, this.clock ? this.clock.elapsedTime : 0);
                 this.breakerCheatBuffer = '';
                 this.lives = 3;
+                this.escapeLifeLocked = false;
                 setLivesHud(3);
 
                 // Reset Breakers
@@ -9289,6 +10504,10 @@
                 // Reset Doors
                 this.doors.forEach(d => {
                     d.isOpen = false;
+                    d.monsterAttackTimer = 0;
+                    d.impact = 0;
+                    d.pivot.rotation.z = 0;
+                    d.pivot.position.x = d.pivotBaseX || 0;
                     d.angle = 0;
                     d.angularVelocity = 0;
                     d.targetAngle = 0;
@@ -9304,7 +10523,18 @@
                 this.elevator.openProgress = 0;
                 this.elevator.countdown = 12.0;
                 this.elevator.grindTimer = 0;
+                this.elevator.rideTimer = 0;
+                this.elevator.arrivalStarted = false;
+                this.elevator.arrivalTimer = 0;
+                this.elevator.arrivalRevealed = false;
+                if (this.elevator.outsideGroup) this.elevator.outsideGroup.visible = false;
+                if (this.elevator.gate && this.elevator.frameGroup && this.elevator.gate.parent !== this.elevator.frameGroup) {
+                    if (this.elevator.gate.parent) this.elevator.gate.parent.remove(this.elevator.gate);
+                    this.elevator.frameGroup.add(this.elevator.gate);
+                }
                 if (this.elevator.gate) this.elevator.gate.position.y = 0;
+                if (this.elevator.carGroup) this.elevator.carGroup.position.y = 0;
+                if (this.ui.elevatorFade) this.ui.elevatorFade.classList.remove('active');
                 this.elevator.leds.forEach(m => m.color.setRGB(2.4, 0.16, 0.16));
                 if (this.elevator.beaconMat) this.elevator.beaconMat.color.setRGB(0.6, 0.08, 0.08);
                 if (this.elevator.beaconLight) this.elevator.beaconLight.color.setHex(0xff2211);
@@ -9329,9 +10559,15 @@
                 this.monster.path = [];
                 this.monster.pathTimer = 0;
                 this.monster.alertTimer = 0;
+                this.monster.investigateHold = 0;
+                this.monster.lastHeardSoundAt = 0;
                 this.monster.sniffTimer = 0;
                 this.monster.sawHide = false;
                 this.monster.lastSeen = null;
+                this.monster.rememberedLocker = null;
+                this.monster.lockerSearchStage = 'none';
+                this.monster.lockerSearchTimer = 0;
+                if (this.aiVoice) this.aiVoice.reset();
                 this.monster.root.position.copy(this.monster.pos);
 
                 // Reset Lens Blood & Shader Uniforms
@@ -9347,11 +10583,17 @@
 
                 this.playTime = 0;
                 this.glitchTimer = 0;
+                this.soundEvents = [];
+                this.whistleReadyAt = 0;
                 this.historyValid = false;
                 this.ui.lockerSlats.style.display = 'none';
                 this.ui.elevTimer.classList.add('hidden');
                 this.ui.breathBox.classList.add('hidden');
                 this.updateObjectiveUI();
+                this.zoomLevel = 1;
+                if (this.postMat && this.postMat.uniforms.uDigitalZoom) this.postMat.uniforms.uDigitalZoom.value = 1;
+                if (this.perfOutputMat && this.perfOutputMat.uniforms.uDigitalZoom) this.perfOutputMat.uniforms.uDigitalZoom.value = 1;
+                if (this.ui.zoom) this.ui.zoom.textContent = 'ZOOM 1.0X';
             }
 
             loseLife() {
@@ -9438,11 +10680,138 @@
             }
 
             triggerVictory() {
+                if (this.state === 'ELEVATOR_RIDE' || this.state === 'VICTORY') return;
+                const e = this.elevator;
+                // In co-op the host may trigger the shared escape when a teammate enters.
+                // Put every client inside the same car before starting the ride camera.
+                if (e.escapeZone) {
+                    this.player.pos.set(e.escapeZone.x, 0, e.escapeZone.z);
+                    this.player.yaw = 0;
+                    this.player.pitch = 0;
+                    this.player.eyeH = STAND_EYE;
+                    this.camera.rotation.order = 'YXZ';
+                    this.camera.rotation.set(0, 0, 0);
+                    this.camera.position.set(e.escapeZone.x, STAND_EYE, e.escapeZone.z);
+                }
+                this.state = 'ELEVATOR_RIDE';
+                e.rideTimer = 0;
+                e.rideStartCameraY = this.camera.position.y;
+                e.rideStartCameraZ = this.camera.position.z;
+                e.rideStartPlayerY = this.player.pos.y;
+                e.rideStartCarY = e.carGroup ? e.carGroup.position.y : 0;
+                e.rideGateStartY = e.gate ? e.gate.position.y : 0;
+                e.rideLastGrind = 0;
+                e.arrivalStarted = false;
+                e.arrivalTimer = 0;
+                e.arrivalRevealed = false;
+                this.player.moveVelocity.set(0, 0, 0);
+                this.ui.hud.classList.add('hidden');
+                this.ui.prompt.classList.add('hidden');
+                this.ui.elevTimer.classList.add('hidden');
+                this.ui.lockerSlats.style.display = 'none';
+                this.ui.breathBox.classList.add('hidden');
+                if (this.ui.elevatorFade) {
+                    this.ui.elevatorFade.style.transition = 'none';
+                    this.ui.elevatorFade.classList.remove('active');
+                    this.ui.elevatorFade.offsetHeight;
+                    this.ui.elevatorFade.style.transition = 'opacity 1.05s ease-in-out';
+                }
+                // Move the landing gate onto the car so it closes and rides upward with you.
+                if (e.gate && e.carGroup && e.gate.parent !== e.carGroup) {
+                    if (e.gate.parent) e.gate.parent.remove(e.gate);
+                    e.carGroup.add(e.gate);
+                    e.gate.position.y = e.rideGateStartY;
+                }
+                this.audio.setTinnitus(0);
+                this.audio.playElevatorGrind(e.escapeZone.x, 1.8, e.escapeZone.z);
+                if (document.pointerLockElement === this.canvas) {
+                    try { document.exitPointerLock(); } catch (_) {}
+                }
+            }
+
+            updateElevatorRide(dt, t) {
+                const e = this.elevator;
+                e.rideTimer += dt;
+                const elapsed = e.rideTimer;
+
+                // Close the car's scissor gate before the lift begins to move.
+                const close = Math.max(0, Math.min(1, elapsed / 0.72));
+                if (!e.arrivalStarted && e.gate) e.gate.position.y = e.rideGateStartY * (1 - close);
+
+                // Smooth lift acceleration and deceleration; camera and car travel together.
+                const riseT = Math.max(0, Math.min(1, (elapsed - 0.72) / 4.15));
+                const eased = riseT < 0.5
+                    ? 4 * riseT * riseT * riseT
+                    : 1 - Math.pow(-2 * riseT + 2, 3) / 2;
+                const liftY = eased * 18.0;
+                if (e.carGroup) e.carGroup.position.y = e.rideStartCarY + liftY;
+                this.player.pos.y = e.rideStartPlayerY + liftY;
+                this.camera.position.y = e.rideStartCameraY + liftY;
+                // Small structural vibration is subtle enough not to cause motion discomfort.
+                const vibration = Math.max(0, 1 - riseT) * 0.006;
+                this.camera.position.x = this.player.pos.x + Math.sin(elapsed * 19) * vibration;
+                this.camera.position.z = e.rideStartCameraZ + Math.cos(elapsed * 16) * vibration;
+                if (this.elevNeedle) this.elevNeedle.rotation.z = Math.sin(elapsed * 5.5) * 0.12;
+
+                if (elapsed > 1.0 && elapsed < 4.8 && elapsed - e.rideLastGrind > 1.35) {
+                    e.rideLastGrind = elapsed;
+                    this.audio.playElevatorGrind(e.escapeZone.x, 1.8, e.escapeZone.z);
+                }
+                if (elapsed >= 4.85 && this.ui.elevatorFade) this.ui.elevatorFade.classList.add('active');
+
+                // At the surface, raise the gate while the screen is dark, then reveal
+                // the outdoor landing and carry the bodycam through the elevator doorway.
+                if (elapsed >= 5.95) {
+                    if (!e.arrivalStarted) {
+                        e.arrivalStarted = true;
+                        e.arrivalTimer = 0;
+                        if (e.carGroup) e.carGroup.position.y = e.rideStartCarY + 18.0;
+                        this.player.pos.y = e.rideStartPlayerY + 18.0;
+                        this.camera.position.y = e.rideStartCameraY + 18.0;
+                        if (e.gate) e.gate.position.y = 2.62;
+                        if (e.outsideGroup) e.outsideGroup.visible = true;
+                    }
+                    e.arrivalTimer += dt;
+                    if (e.arrivalTimer >= 0.62 && !e.arrivalRevealed) {
+                        e.arrivalRevealed = true;
+                        if (this.ui.elevatorFade) this.ui.elevatorFade.classList.remove('active');
+                    }
+                    // Move the camera through the open gate onto the outside landing.
+                    const exitT = Math.max(0, Math.min(1, (e.arrivalTimer - 0.62) / 1.85));
+                    const exitEase = exitT * exitT * (3 - 2 * exitT);
+                    this.camera.position.x = e.escapeZone.x;
+                    this.camera.position.y = e.rideStartCameraY + 18.0;
+                    this.camera.position.z = e.rideStartCameraZ - 4.35 * exitEase;
+                    this.player.pos.x = e.escapeZone.x;
+                    this.player.pos.y = e.rideStartPlayerY + 18.0;
+                    this.player.pos.z = this.camera.position.z;
+                    if (e.arrivalTimer >= 3.55) this.finishElevatorRide();
+                }
+            }
+
+            finishElevatorRide() {
+                if (this.state === 'VICTORY') return;
+                const e = this.elevator;
+                if (e.outsideGroup) e.outsideGroup.visible = true;
+                // Keep the final camera outside the cabin, looking along the surface road.
+                if (e.carGroup) e.carGroup.position.y = e.rideStartCarY + 18.0;
+                if (e.gate) e.gate.position.y = 2.62;
+                this.player.pos.set(e.escapeZone.x, e.rideStartPlayerY + 18.0, e.rideStartCameraZ - 4.35);
+                this.camera.position.set(e.escapeZone.x, e.rideStartCameraY + 18.0, e.rideStartCameraZ - 4.35);
+                this.camera.rotation.order = 'YXZ';
+                this.camera.rotation.set(0, 0, 0);
                 this.state = 'VICTORY';
                 this.ui.hud.classList.add('hidden');
-                this.ui.win.classList.remove('hidden');
                 this.ui.winTime.textContent = this.formatDuration(this.playTime);
+                // Reveal the escape result only after the outside landing has been shown.
+                if (this.ui.elevatorFade) this.ui.elevatorFade.classList.add('active');
+                this.ui.win.classList.remove('hidden');
                 this.audio.setTinnitus(0);
+                if (this.ui.elevatorFade) {
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => this.ui.elevatorFade.classList.remove('active'));
+                    });
+                }
                 if (document.pointerLockElement === this.canvas) {
                     try { document.exitPointerLock(); } catch (_) {}
                 }
@@ -9555,7 +10924,7 @@
                 this.updateObjectiveUI();
                 this.audio.playBreakerThrow(this.player.pos.x, 1.1, this.player.pos.z);
                 this.glitchTimer = 0.28;
-                this.showToast('OVERRIDE ACCEPTED — 3/3 BREAKERS RESTORED. RED EMERGENCY LIGHTS ACTIVE!');
+                this.showToast('3/3 BREAKERS RESTORED — FINAL ESCAPE: ONE LIFE LEFT. REACH THE FREIGHT ELEVATOR!');
             }
 
             tryInteract() {
@@ -9573,6 +10942,7 @@
                     this.player.breakersDone++;
                     this.audio.playBreakerThrow(b.pos.x, b.pos.y, b.pos.z);
                     this.spawnSparks(b.pos);
+                    this.emitSound(b.pos, 0.98, 'circuit breaker');
                     this.updateObjectiveUI();
 
                     // Update Freight Elevator Power LED
@@ -9584,7 +10954,7 @@
                     this.glitchTimer = 0.28;
                     if (this.player.breakersDone >= TOTAL_BREAKERS) {
                         this.activateEmergencyLights();
-                        this.showToast('ALL 3 BREAKERS ONLINE — RED EMERGENCY LIGHTS ACTIVE. RETURN TO FREIGHT ELEVATOR!');
+                        this.showToast('ALL 3 BREAKERS ONLINE — ONE LIFE LEFT. RETURN TO THE FREIGHT ELEVATOR!');
                     } else {
                         this.showToast(`BREAKER RESTORED (${this.player.breakersDone}/${TOTAL_BREAKERS}) — IT HEARD THE SWITCH!`);
                     }
@@ -9599,27 +10969,34 @@
                     this.elevator.countdown = 12.0;
                     this.ui.elevTimer.classList.remove('hidden');
                     this.audio.playElevatorGrind(this.elevator.escapeZone.x, 1.8, this.elevator.escapeZone.z);
+                    this.emitSound(this.elevator.escapeZone, 1.0, 'freight elevator');
                     this.alertMonster(this.elevator.escapeZone, true);
                     this.showToast('FREIGHT GATE OPENING — SURVIVE FOR 12 SECONDS!');
                 } else if (target.type === 'DOOR') {
                     const d = target.obj;
-                    if (this.multiplayer.role === 'guest') this.mpSendAction({ type: 'door', index: this.doors.indexOf(d), isOpen: d.boardCount > 0 && !d.isOpen ? false : !d.isOpen, boardCount: d.boardCount > 0 && !d.isOpen ? 0 : d.boardCount });
                     if (d.boardCount > 0 && !d.isOpen) {
-                        d.boardCount = 0;
+                        d.boardCount = Math.max(0, d.boardCount - 1);
                         d.breakTimer = 0;
-                        d.boardPlanks.forEach(plank => { plank.visible = false; });
+                        if (d.boardPlanks[d.boardCount]) d.boardPlanks[d.boardCount].visible = false;
+                        if (this.multiplayer.role === 'guest') this.mpSendAction({ type: 'door', index: this.doors.indexOf(d), isOpen: false, boardCount: d.boardCount });
                         this.handActionTime = 0.34;
-                        this.showToast('BARRICADE REMOVED — PRESS [E] AGAIN TO OPEN THE DOOR');
+                        this.showToast(d.boardCount > 0 ? `REMOVED ONE BOARD — ${d.boardCount}/3 REMAIN` : 'BARRICADE CLEARED — PRESS [E] AGAIN TO OPEN THE DOOR');
+                        d.impact = 0.24;
                         this.audio.playMetalBang(d.center.x, 1.25, d.center.z, 0.36);
+                        this.emitSound(d.center, 0.58, 'board removal');
                         return;
                     }
                     d.isOpen = !d.isOpen;
+                    if (this.multiplayer.role === 'guest') this.mpSendAction({ type: 'door', index: this.doors.indexOf(d), isOpen: d.isOpen, boardCount: d.boardCount });
                     this.handActionTime = 0.32;
                     d.targetAngle = d.isOpen ? Math.PI * 0.56 : 0;
                     d.angularVelocity += d.isOpen ? 0.035 : -0.025;
                     this.audio.playDoorCreak(d.center.x, 1.4, d.center.z);
                     if (!d.isOpen) this.audio.playMetalBang(d.center.x, 1.3, d.center.z, 0.34);
+                    d.impact = d.isOpen ? 0.10 : 0.32;
+                    d.monsterAttackTimer = 0;
                     this.player.noise = Math.max(this.player.noise, d.isOpen ? 0.45 : 0.55);
+                    this.emitSound(d.center, d.isOpen ? 0.48 : 0.68, d.isOpen ? 'door opening' : 'door slam');
                 } else if (target.type === 'LOCKER_ENTER') {
                     const l = target.obj;
                     this.player.hidingLocker = l;
@@ -9632,8 +11009,26 @@
                     this.ui.indHidden.classList.remove('hidden');
                     
                     this.audio.setLockerMuffle(true);
-                    // Check if Specimen 09 has direct line of sight right as player hides
-                    this.monster.sawHide = (this.monster.state === 'CHASE' && this.hasLineOfSight(this.monster.pos, this.player.pos) && this.monster.pos.distanceTo(this.player.pos) < 11.5);
+                    // The monster only learns this exact locker if it truly sees the entry.
+                    const lockerIndex = this.lockers.indexOf(l);
+                    const sawEntry = (this.monster.state === 'CHASE' && this.hasLineOfSight(this.monster.pos, this.player.pos) && this.monster.pos.distanceTo(this.player.pos) < 11.5);
+                    this.monster.sawHide = sawEntry;
+                    if (sawEntry) {
+                        this.monster.rememberedLocker = { index: lockerIndex, pos: l.pos.clone(), confirmed: true, seenAt: this.playTime };
+                        this.monster.lockerSearchStage = 'approach';
+                        this.monster.lockerSearchTimer = 0;
+                        this.monster.state = 'INVESTIGATE';
+                        this.monster.target = l.pos.clone();
+                        this.monster.path.length = 0;
+                        this.monster.pathTimer = 0;
+                        this.monster.alertTimer = 10;
+                        this.monster.investigateHold = 10;
+                        if (this.aiVoice) this.aiVoice.request('locker_seen', { lockerIndex });
+                    } else {
+                        // No visual confirmation means no exact locker knowledge.
+                        this.monster.rememberedLocker = null;
+                        this.monster.lockerSearchStage = 'none';
+                    }
                 } else if (target.type === 'LOCKER_EXIT') {
                     const l = target.obj;
                     this.player.hidingLocker = null;
@@ -9680,6 +11075,8 @@
                 }
                 this.handActionTime = 0.42;
                 this.audio.playMetalBang(best.center.x, 1.25, best.center.z, 0.38);
+                best.impact = 0.38;
+                this.emitSound(best.center, 0.72, 'barricade hammering');
                 this.player.noise = Math.max(this.player.noise, 0.62);
             }
 
@@ -9728,6 +11125,22 @@
                 for (const d of this.doors) {
                     if (!d.isOpen && d.angle < 0.7) checkBox(d.collider);
                 }
+            }
+
+            // Returns the closed door whose collision slab overlaps a monster-sized circle.
+            // Door slabs stay solid until they have swung at least 0.70 radians, even if
+            // the latch has just been released and the opening animation is still playing.
+            findMonsterBlockingDoor(x, z, radius = 0.52) {
+                for (const door of this.doors) {
+                    if (door.angle >= 0.70) continue;
+                    const box = door.collider;
+                    const closestX = Math.max(box.minX, Math.min(x, box.maxX));
+                    const closestZ = Math.max(box.minZ, Math.min(z, box.maxZ));
+                    const dx = x - closestX;
+                    const dz = z - closestZ;
+                    if (dx * dx + dz * dz < radius * radius) return door;
+                }
+                return null;
             }
 
             hasLineOfSight(a, b) {
@@ -9867,6 +11280,8 @@
                         const surf = this.getFloorSurface(p.pos.x, p.pos.z);
                         this.audio.playFootstep(surf, wantsSprint, p.crouching);
                         p.noise = Math.max(p.noise, wantsSprint ? 0.92 : p.crouching ? 0.08 : (surf === 'grate' ? 0.56 : 0.31));
+                        const stepLoudness = wantsSprint ? 0.94 : p.crouching ? 0.10 : (surf === 'grate' ? 0.66 : surf === 'blood' ? 0.24 : 0.40);
+                        this.emitSound(p.pos, stepLoudness, `footstep-${surf}`, 'local-footstep');
                     }
                 } else {
                     p.noise = Math.max(0, p.noise - 1.8 * dt);
@@ -9942,13 +11357,13 @@
                         }
                         if (this.ambientFill) {
                             this.ambientFill.intensity = torchOffDarkness
-                                ? (this.quality === 'PERFORMANCE' ? 0.010 : 0.0045)
-                                : (this.quality === 'PERFORMANCE' ? 0.025 : 0.042);
+                                ? (this.quality === 'PERFORMANCE' ? 0.012 : 0.0045)
+                                : (this.quality === 'PERFORMANCE' ? 0.034 : 0.042);
                         }
                         if (this.hemisphereFill) {
                             this.hemisphereFill.intensity = torchOffDarkness
-                                ? (this.quality === 'PERFORMANCE' ? 0.015 : 0.006)
-                                : (this.quality === 'PERFORMANCE' ? 0.036 : 0.052);
+                                ? (this.quality === 'PERFORMANCE' ? 0.017 : 0.006)
+                                : (this.quality === 'PERFORMANCE' ? 0.045 : 0.052);
                         }
                     }
 
@@ -9995,7 +11410,8 @@
                     this.flashSpill.position.copy(origin);
 
                     const perfMode = this.quality === 'PERFORMANCE';
-                    this.flashCore.intensity = (perfMode ? 5.8 : 7.4) * torchFactor;
+                    this.flashCore.intensity = (perfMode ? 6.5 : 7.4) * torchFactor;
+                    if (perfMode) this.flashCore.castShadow = !!p.flashlightOn && !p.hidingLocker;
                     if (this.flashHotspot) this.flashHotspot.intensity = perfMode ? 0.0 : 5.4 * torchFactor;
                     this.flashSpill.intensity = (perfMode ? 0.18 : 0.26) * torchFactor;
 
@@ -10073,6 +11489,9 @@
                         d.angularVelocity = 0;
                     }
                     d.pivot.rotation.y = d.angle;
+                    d.impact = Math.max(0, (d.impact || 0) - dt * 3.8);
+                    d.pivot.rotation.z = Math.sin(t * 52 + d.center.x * 0.7) * d.impact * 0.026;
+                    d.pivot.position.x = (d.pivotBaseX || 0) + Math.sin(t * 47 + d.center.z) * d.impact * 0.012;
 
                     const nowMoving = Math.abs(d.targetAngle - d.angle) > 0.018 || Math.abs(d.angularVelocity) > 0.025;
                     if (d.moving && !nowMoving && d.targetAngle === 0) {
@@ -10208,7 +11627,7 @@
                         this.elevator.beaconLight.intensity = 3.0;
                         this.elevator.beaconMat.color.setRGB(0.25, 3.2, 0.65);
 
-                        if (this.player.pos.distanceTo(this.elevator.escapeZone) < 1.95) {
+                        if (this.player.pos.distanceTo(this.elevator.escapeZone) < 0.95) {
                             this.triggerVictory();
                         }
                     }
@@ -10276,7 +11695,64 @@
                 }
             }
 
+            whistle() {
+                if (this.state !== 'PLAYING' || !this.player) return;
+                const now = performance.now();
+                if (now < this.whistleReadyAt) {
+                    const wait = Math.max(1, Math.ceil((this.whistleReadyAt - now) / 1000));
+                    this.showToast(`WHISTLE READY IN ${wait}s`);
+                    return;
+                }
+                this.whistleReadyAt = now + 4200;
+
+                // Sound originates from the officer, or from the locker if used while hidden.
+                const origin = this.player.hidingLocker
+                    ? this.player.hidingLocker.pos
+                    : this.player.pos;
+                this.audio.playWhistleAt(origin.x, origin.z);
+
+                if (this.multiplayer.role === 'guest') {
+                    // The host owns the monster AI and receives the whistle at the guest's
+                    // authoritative replicated position. Do not create a client-only lure.
+                    this.mpSendAction({ type: 'whistle' });
+                } else {
+                    this.emitSound(origin, 1.0, 'whistle', 'player-whistle');
+                }
+
+                this.player.noise = Math.max(this.player.noise || 0, 0.9);
+                this.showToast('WHISTLE SENT — SPECIMEN 09 MAY HAVE HEARD YOU');
+            }
+
+            emitSound(pos, loudness = 0.5, kind = 'unknown', sourceId = '') {
+                if (!pos || !this.soundEvents) return;
+                const now = this.clock ? this.clock.elapsedTime : performance.now() / 1000;
+                if (sourceId) {
+                    const previous = this.soundEvents.findLast ? this.soundEvents.findLast(e => e.sourceId === sourceId) : [...this.soundEvents].reverse().find(e => e.sourceId === sourceId);
+                    if (previous && now - previous.time < 0.22) return;
+                }
+                this.soundEvents.push({ pos: new THREE.Vector3(pos.x, 0, pos.z), loudness: Math.max(0, Math.min(1, loudness)), kind, sourceId, time: now, claimed: false });
+                if (this.soundEvents.length > 32) this.soundEvents.splice(0, this.soundEvents.length - 32);
+            }
+
+            findHeardSound(listenerPos) {
+                if (!this.soundEvents || !listenerPos) return null;
+                const now = this.clock ? this.clock.elapsedTime : performance.now() / 1000;
+                this.soundEvents = this.soundEvents.filter(event => now - event.time < 7.5);
+                let best = null, bestScore = 0.075;
+                for (const event of this.soundEvents) {
+                    if (event.claimed) continue;
+                    const distance = listenerPos.distanceTo(event.pos);
+                    const range = 5.5 + event.loudness * 17.5;
+                    if (distance >= range) continue;
+                    const score = event.loudness * (1 - distance / range);
+                    const adjusted = score * (this.hasLineOfSight(listenerPos, event.pos) ? 1 : 0.76);
+                    if (adjusted > bestScore) { bestScore = adjusted; best = event; }
+                }
+                return best;
+            }
+
             alertMonster(pos, urgent = false) {
+                this.emitSound(pos, urgent ? 0.95 : 0.62, 'environmental alert');
                 if (this.monster.state !== 'CHASE' || urgent) {
                     this.monster.state = urgent ? 'INVESTIGATE' : this.monster.state;
                     this.monster.target = pos.clone();
@@ -10470,12 +11946,36 @@
                 m.lookTarget = p.pos;
                 const distToPlayer = m.pos.distanceTo(p.pos);
                 const canSee = !p.hidingLocker && distToPlayer < (p.flashlightOn ? 15.5 : 8.5) && this.hasLineOfSight(m.pos, p.pos);
+                if (targetPeerId && p.hidingLocker) {
+                    const remote = this.multiplayer.remotePlayers.get(targetPeerId);
+                    if (remote && remote.hideTransition) {
+                        remote.hideTransition = false;
+                        const sawRemoteEntry = m.state === 'CHASE' && this.hasLineOfSight(m.pos, remote.pos) && m.pos.distanceTo(remote.pos) < 11.5;
+                        if (sawRemoteEntry) {
+                            let lockerIndex = -1, nearestLocker = null, nearestDistance = Infinity;
+                            for (let i = 0; i < this.lockers.length; i++) {
+                                const d = this.lockers[i].pos.distanceTo(p.hidingLocker.pos);
+                                if (d < nearestDistance) { nearestDistance = d; nearestLocker = this.lockers[i]; lockerIndex = i; }
+                            }
+                            if (nearestLocker && nearestDistance < 0.8) {
+                                m.sawHide = true;
+                                m.rememberedLocker = { index: lockerIndex, pos: nearestLocker.pos.clone(), confirmed: true, seenAt: this.playTime, remoteId: targetPeerId };
+                                m.lockerSearchStage = 'approach'; m.lockerSearchTimer = 0;
+                                m.state = 'INVESTIGATE'; m.target = nearestLocker.pos.clone(); m.path.length = 0; m.pathTimer = 0;
+                                m.alertTimer = 10; m.investigateHold = 10;
+                                if (this.aiVoice) this.aiVoice.request('locker_seen', { lockerIndex, player: p });
+                            }
+                        }
+                    }
+                }
                 const canHear = !p.hidingLocker && p.noise > 0.25 && distToPlayer < (p.noise * 14.5);
+                const heardSound = this.findHeardSound(m.pos);
 
                 // Detection & State Transitions
                 if (canSee) {
                     if (m.state !== 'CHASE') {
                         m.state = 'CHASE';
+                        if (this.aiVoice) this.aiVoice.request('spotted', { player: p });
                         this.audio.playMonsterVocal('roar');
                         if (m.sightCooldown <= 0) {
                             this.audio.playSightingStinger();
@@ -10486,38 +11986,111 @@
                     m.target = p.pos.clone();
                     m.lastSeen = p.pos.clone();
                     m.alertTimer = 6.0;
+                    // Seeing the player again invalidates an old locker guess.
+                    m.rememberedLocker = null;
+                    m.lockerSearchStage = 'none';
+                    m.lockerSearchTimer = 0;
                 } else if (p.hidingLocker) {
                     const lockerPos = p.hidingLocker.pos;
-                    const distLocker = m.pos.distanceTo(lockerPos);
-                    if (m.sawHide && distLocker < 2.2) {
-                        this.triggerDeath('Specimen 09 watched you climb inside the locker and ripped the steel door off its hinges.');
-                        return;
+                    // A whistle is a real sound source. It can reveal the locker location
+                    // acoustically, but it does not count as visual confirmation of entry.
+                    if (heardSound && heardSound.kind === 'whistle') {
+                        heardSound.claimed = true;
+                        m.state = 'INVESTIGATE';
+                        m.target = heardSound.pos.clone();
+                        m.investigateHold = 4.2;
+                        m.alertTimer = 8.0;
+                        m.pathTimer = 0;
+                        m.lastHeardSoundAt = heardSound.time;
+                        if (this.aiVoice) this.aiVoice.request('heard_sound', { player: p, soundKind: 'whistle' });
                     }
-                    if (distLocker < 4.5 && !p.holdingBreath && m.state !== 'PATROL') {
-                        m.sniffTimer += dt;
-                        if (m.sniffTimer > 2.2) {
-                            this.triggerDeath('Specimen 09 heard your panicked breathing through the locker vents.');
-                            return;
+                    const distLocker = m.pos.distanceTo(lockerPos);
+                    const memory = m.rememberedLocker;
+                    const knowsThisLocker = !!(memory && memory.confirmed && memory.pos.distanceTo(lockerPos) < 0.72);
+                    if (knowsThisLocker) {
+                        // Search the exact locker only after a witnessed entry.
+                        m.state = 'INVESTIGATE';
+                        m.alertTimer = Math.max(m.alertTimer, 8.0);
+                        m.investigateHold = Math.max(m.investigateHold, 8.0);
+                        if (m.lockerSearchStage === 'approach') {
+                            m.target = lockerPos.clone();
+                            if (distLocker < 1.55) {
+                                m.lockerSearchStage = 'inspect';
+                                m.lockerSearchTimer = 2.15;
+                                m.target = null;
+                                m.path.length = 0;
+                                m.yaw = Math.atan2(lockerPos.x - m.pos.x, lockerPos.z - m.pos.z);
+                                this.audio.playMetalBang(lockerPos.x, 1.25, lockerPos.z, 0.34);
+                                if (this.aiVoice) this.aiVoice.request('locker_found', { lockerIndex: memory.index, player: p });
+                            }
+                        } else if (m.lockerSearchStage === 'inspect') {
+                            m.target = null;
+                            m.path.length = 0;
+                            m.lockerSearchTimer -= dt;
+                            if (m.lockerSearchTimer <= 0) {
+                                m.lockerSearchStage = 'breach';
+                                this.triggerDeath('Specimen 09 remembered the locker it watched you enter and forced its door open.');
+                                return;
+                            }
                         }
                     } else {
-                        m.sniffTimer = Math.max(0, m.sniffTimer - dt);
+                        // No witnessed entry: the creature has no magic knowledge of this locker.
+                        if (distLocker < 4.5 && !p.holdingBreath && m.state !== 'PATROL') {
+                            m.sniffTimer += dt;
+                            if (m.sniffTimer > 2.2) {
+                                this.triggerDeath('Specimen 09 heard movement and breathing close to the locker.');
+                                return;
+                            }
+                        } else {
+                            m.sniffTimer = Math.max(0, m.sniffTimer - dt);
+                        }
                     }
-                } else if (canHear && m.state !== 'CHASE') {
+                } else if (heardSound && (m.state !== 'CHASE' || heardSound.kind === 'whistle')) {
+                    heardSound.claimed = true;
+                    m.state = 'INVESTIGATE';
+                    m.target = heardSound.pos.clone();
+                    m.investigateHold = 2.0 + heardSound.loudness * 2.2;
+                    m.alertTimer = Math.max(m.alertTimer, 6.0 + heardSound.loudness * 4.0);
+                    m.pathTimer = 0;
+                    m.lastHeardSoundAt = heardSound.time;
+                    if (this.aiVoice) this.aiVoice.request('heard_sound', { player: p, soundKind: heardSound.kind });
+                    this.audio.playMonsterVocal('click');
+                } else if (canHear && m.state !== 'CHASE' && m.state !== 'INVESTIGATE') {
                     m.state = 'INVESTIGATE';
                     m.target = p.pos.clone();
+                    m.investigateHold = 1.4;
                     m.alertTimer = 7.5;
+                    m.pathTimer = 0;
+                    if (this.aiVoice) this.aiVoice.request('heard_player', { player: p });
                     this.audio.playMonsterVocal('click');
                 }
 
                 if (!canSee && canHear && m.state === 'CHASE' && distToPlayer < 9) m.lastSeen = p.pos.clone();
                 if (m.sightCooldown > 0) m.sightCooldown -= dt;
 
-                // Refresh BFS Path periodically
+                // Once it reaches a sound source, Specimen 09 pauses to listen/search before roaming again.
+                if (m.state === 'INVESTIGATE' && m.investigateHold > 0) {
+                    if (m.target && m.pos.distanceTo(m.target) < 1.35) {
+                        m.target = null;
+                        m.path.length = 0;
+                    }
+                    if (!m.target) m.investigateHold = Math.max(0, m.investigateHold - dt);
+                }
+
+                // Refresh BFS Path periodically. During the deliberate locker inspection
+                // pause, hold position and do not let patrol pathing pull the monster away.
+                if (m.lockerSearchStage === 'inspect' && p.hidingLocker && m.rememberedLocker && m.rememberedLocker.pos.distanceTo(p.hidingLocker.pos) < 0.72) {
+                    m.target = null;
+                    m.path.length = 0;
+                    m.pathTimer = 0.12;
+                } else {
                 m.pathTimer -= dt;
                 if (m.pathTimer <= 0) {
                     m.pathTimer = (m.state === 'CHASE') ? 0.38 : 1.15;
                     if (m.state === 'CHASE' && !p.hidingLocker) {
                         m.target = (canSee ? p.pos : (m.lastSeen || p.pos)).clone();
+                    } else if (m.state === 'INVESTIGATE' && m.investigateHold > 0 && !m.target) {
+                        m.path.length = 0;
                     } else if (!m.target || m.pos.distanceTo(m.target) < 1.35) {
                         // Pick new patrol waypoint (bias nearer to player as more breakers are restored)
                         const waypoints = [
@@ -10536,14 +12109,16 @@
                     }
                     m.path = findPathBFS(m.pos, m.target);
                 }
+                } // end normal path refresh (locker inspection owns movement while active)
 
                 // Alert Decay
-                if (m.state !== 'PATROL') {
+                if (m.state !== 'PATROL' && m.lockerSearchStage !== 'inspect') {
                     m.alertTimer -= dt * (m.state === 'CHASE' && !canSee ? 1.7 : 1);
                     if (m.state === 'CHASE' && !canSee && m.lastSeen && m.pos.distanceTo(m.lastSeen) < 1.8) {
                             m.state = 'INVESTIGATE'; m.alertTimer = Math.min(m.alertTimer, 3.5); m.target = null; m.pathTimer = 0;
+                            if (this.aiVoice) this.aiVoice.request('lost_player', { player: p });
                     }
-                    if (m.alertTimer <= 0 && !canSee) {
+                    if (m.alertTimer <= 0 && !canSee && m.investigateHold <= 0) {
                         m.state = 'PATROL'; m.lastSeen = null;
                         m.target = null;
                         m.sawHide = false;
@@ -10556,6 +12131,7 @@
                     : (m.state === 'INVESTIGATE' ? 2.55 : 1.82);
 
                 const waypoint = m.path.length > 0 ? m.path[0] : m.target;
+                let blockedDoor = null;
                 if (waypoint) {
                     const dx = waypoint.x - m.pos.x;
                     const dz = waypoint.z - m.pos.z;
@@ -10565,33 +12141,61 @@
                     } else if (d > 0.05) {
                         const vx = (dx / d) * speed * dt;
                         const vz = (dz / d) * speed * dt;
-                        m.pos.x += vx;
-                        m.pos.z += vz;
+                        const nextX = m.pos.x + vx;
+                        const nextZ = m.pos.z + vz;
+                        blockedDoor = this.findMonsterBlockingDoor(nextX, nextZ);
+
+                        if (!blockedDoor) {
+                            m.pos.x = nextX;
+                            m.pos.z = nextZ;
+                        } else {
+                            // Slide along the door frame if one axis is clear, but never
+                            // step through the slab. The blocked door is then handled below.
+                            const xBlocked = !!this.findMonsterBlockingDoor(nextX, m.pos.z);
+                            const zBlocked = !!this.findMonsterBlockingDoor(m.pos.x, nextZ);
+                            if (!xBlocked) m.pos.x = nextX;
+                            else if (!zBlocked) m.pos.z = nextZ;
+                        }
+
                         const targetYaw = Math.atan2(dx, dz);
                         let diff = Math.atan2(Math.sin(targetYaw - m.yaw), Math.cos(targetYaw - m.yaw));
                         m.yaw += diff * Math.min(1, 7.5 * dt);
                     }
                 }
 
-                // Specimen 09 has to batter through each board before it can force a door open.
+                // Closed fire doors are physical obstacles. Specimen 09 only attacks the
+                // particular slab that stopped its movement, then breaks boards and forces it open.
                 for (const door of this.doors) {
-                    if (door.isOpen || m.pos.distanceTo(door.center) >= 1.9) continue;
-                    if (door.boardCount > 0) {
-                        door.breakTimer += dt;
-                        if (door.breakTimer >= 1.9) {
-                            door.breakTimer = 0;
+                    const planarDoorDistance = Math.hypot(m.pos.x - door.center.x, m.pos.z - door.center.z);
+                    if (door.isOpen || door !== blockedDoor || door.angle >= 0.70 || planarDoorDistance >= 2.25) {
+                        if (planarDoorDistance > 2.7) door.monsterAttackTimer = Math.max(0, door.monsterAttackTimer - dt * 2.2);
+                        continue;
+                    }
+                    door.monsterAttackTimer += dt;
+                    // Small repeated rattles telegraph that something is working the handle.
+                    if (door.monsterAttackTimer < 0.55) {
+                        door.impact = Math.max(door.impact || 0, 0.16 + Math.sin(t * 30) * 0.045);
+                    }
+                    const hitInterval = door.boardCount > 0 ? 2.25 : 1.35;
+                    if (door.monsterAttackTimer >= hitInterval) {
+                        door.monsterAttackTimer = 0;
+                        door.impact = 1.0;
+                        door.angularVelocity += door.boardCount > 0 ? 0.025 : 0.12;
+                        this.audio.playMetalBang(door.center.x, 1.55, door.center.z, door.boardCount > 0 ? 0.72 : 0.88);
+                        this.emitSound(door.center, 0.96, door.boardCount > 0 ? 'monster breaking barricade' : 'monster battering door');
+                        if (door.boardCount > 0) {
                             door.boardCount = Math.max(0, door.boardCount - 1);
                             if (door.boardPlanks[door.boardCount]) door.boardPlanks[door.boardCount].visible = false;
-                            this.audio.playMetalBang(door.center.x, 1.55, door.center.z, 0.82);
                             if (door.boardCount === 0) {
                                 door.isOpen = true;
                                 door.targetAngle = Math.PI * 0.62;
+                                door.angularVelocity += 0.18;
                             }
+                        } else {
+                            door.isOpen = true;
+                            door.targetAngle = Math.PI * 0.62;
+                            door.angularVelocity += 0.18;
                         }
-                    } else {
-                        door.isOpen = true;
-                        door.targetAngle = Math.PI * 0.62;
-                        this.audio.playMetalBang(door.center.x, 1.4, door.center.z, 0.72);
                     }
                 }
 
@@ -10701,7 +12305,16 @@
 
             updateObjectiveUI() {
                 if (this.player.breakersDone >= TOTAL_BREAKERS) {
-                    this.ui.objective.textContent = 'OBJ: ACTIVATE FREIGHT ELEVATOR & ESCAPE';
+                    // The return to the freight elevator is the final, one-life phase.
+                    // Lock this once so multiplayer snapshots and HUD refreshes cannot
+                    // accidentally restore the earlier three-life allowance.
+                    if (!this.escapeLifeLocked) {
+                        this.escapeLifeLocked = true;
+                        this.lives = 1;
+                        setLivesHud(1);
+                        this.showToast('FINAL ESCAPE — ONE LIFE LEFT. REACH THE FREIGHT ELEVATOR!');
+                    }
+                    this.ui.objective.textContent = 'OBJ: FINAL ESCAPE — ONE LIFE LEFT. REACH FREIGHT ELEVATOR';
                 } else {
                     this.ui.objective.textContent = `OBJ: RESTORE 3 CIRCUIT BREAKERS (${this.player.breakersDone}/${TOTAL_BREAKERS})`;
                 }
@@ -10774,6 +12387,7 @@
             // =================================================================
             renderPipeline(dt, t) {
                     if (this.quality === 'PERFORMANCE') {
+                        if (this.glitchTimer > 0) this.glitchTimer = Math.max(0, this.glitchTimer - dt);
                         this.renderer.setRenderTarget(this.rtPerfScene);
                         this.renderer.render(this.scene, this.camera);
                         this.perfDrawCalls = this.renderer.info.render.calls;
@@ -10784,7 +12398,10 @@
                         const nv = this.player && this.player.nightVision ? 1.0 : 0.0;
                         uniforms.uNightVision.value += (nv - uniforms.uNightVision.value) * Math.min(1, 9 * dt);
                         uniforms.uPanic.value = this.player ? this.player.panic : 0.0;
-                        uniforms.uExposure.value = 0.82;
+                        uniforms.uDigitalZoom.value = this.zoomLevel || 1;
+                        uniforms.uExposure.value = this.currentExposure || 0.90;
+                        uniforms.uGlitch.value = Math.min(1, (this.glitchTimer || 0) * 3.0 + (this.player && this.player.panic > 0.78 ? (this.player.panic - 0.78) * 1.4 : 0));
+                        uniforms.uTime.value = t;
                         this.renderer.setRenderTarget(null);
                         this.renderer.render(this.perfOutputScene, this.postCamera);
                         return;
@@ -10795,6 +12412,7 @@
                     if (this.glitchTimer > 0) this.glitchTimer = Math.max(0, this.glitchTimer - dt);
                     this.postMat.uniforms.uGlitch.value = Math.min(1, this.glitchTimer * 3.0 + (this.player.panic > 0.78 ? (this.player.panic - 0.78) * 1.4 : 0));
                     this.postMat.uniforms.uTime.value = t;
+                    if (this.postMat.uniforms.uDigitalZoom) this.postMat.uniforms.uDigitalZoom.value = this.zoomLevel || 1;
 
                     const cr = this.camera.rotation;
                     const pm = this._pm || (this._pm = { y: cr.y, x: cr.x });
@@ -10934,6 +12552,9 @@
                     this.lockerCamBlend(dt);
                     this.updateFlashlightAndGI(dt, t);
                     this.updateLightingAndEvents(dt, t);
+                    // If the player entered the lift this tick, stop the normal monster
+                    // update immediately so the escape sequence cannot be interrupted.
+                    if (this.state !== 'PLAYING') return;
                     if (this.quality !== 'PERFORMANCE') {
                         this.updateEnvironmentalRealism(dt, t);
                         this.updateBloodLens(dt);
@@ -10985,6 +12606,9 @@
                         this.ui.deathTime.textContent = this.formatDuration(this.playTime);
                         this.audio.setTinnitus(0);
                     }
+                } else if (this.state === 'ELEVATOR_RIDE') {
+                    this.updateElevatorRide(dt, t);
+                    this.audio.updateListener(this.camera);
                 } else if (this.state === 'INTRO') {
                     const p = gridToWorld(10, 15);
                     this.camera.position.set(p.x + Math.sin(t * 0.25) * 0.6, 1.68, p.z);
@@ -11007,8 +12631,9 @@
                     holderQuaternion: this.handHolder ? q4(this.handHolder.quaternion) : null,
                     flashPosition: this.flashCore ? v3(this.flashCore.position) : null,
                     flashTarget: this.flashCore ? v3(this.flashCore.target.position) : null,
-                    irPosition: this.irLight ? v3(this.irLight.position) : null,
-                    irTarget: this.irLight ? v3(this.irLight.target.position) : null
+                    irPosition: v3(this.irLight ? this.irLight.position : null),
+                    irTarget: v3(this.irLight ? this.irLight.target.position : null),
+                    elevatorCarPosition: v3(this.elevator && this.elevator.carGroup ? this.elevator.carGroup.position : null)
                 };
             }
 
@@ -11036,6 +12661,9 @@
                 if (state.irPosition && this.irLight) {
                     this.irLight.position.copy(state.irPosition);
                     this.irLight.target.position.copy(state.irTarget);
+                }
+                if (state.elevatorCarPosition && this.elevator && this.elevator.carGroup) {
+                    this.elevator.carGroup.position.copy(state.elevatorCarPosition);
                 }
             }
 
@@ -11068,6 +12696,9 @@
                     this.irLight.position.lerpVectors(a.irPosition, b.irPosition, alpha);
                     this.irLight.target.position.lerpVectors(a.irTarget, b.irTarget, alpha);
                 }
+                if (a.elevatorCarPosition && b.elevatorCarPosition && this.elevator && this.elevator.carGroup) {
+                    this.elevator.carGroup.position.lerpVectors(a.elevatorCarPosition, b.elevatorCarPosition, alpha);
+                }
             }
 
             animate() {
@@ -11084,14 +12715,18 @@
                     this.perfScaleSampleFrames++;
                     if (this.perfScaleSampleTime >= 1.5) {
                         const measuredFps = this.perfScaleSampleFrames / this.perfScaleSampleTime;
-                        let nextScale = this.perfRenderScale || 0.32;
-                        if (measuredFps < 22.0) nextScale = Math.max(this.perfMinRenderScale || 0.18, nextScale - 0.07);
-                        else if (measuredFps < 27.0) nextScale = Math.max(this.perfMinRenderScale || 0.18, nextScale - 0.04);
-                        else if (measuredFps > 38.0) nextScale = Math.min(0.42, nextScale + 0.015);
+                        let nextScale = this.perfRenderScale || 0.76;
+                        // Hold a much higher image resolution. Reduce in measured steps
+                        // only when the device is struggling; recover gradually when FPS
+                        // has headroom. Never collapse to the old 18-32% pixelated range.
+                        if (measuredFps < 22.0) nextScale = Math.max(this.perfMinRenderScale || 0.58, nextScale - 0.040);
+                        else if (measuredFps < 28.0) nextScale = Math.max(this.perfMinRenderScale || 0.58, nextScale - 0.018);
+                        else if (measuredFps > 42.0) nextScale = Math.min(this.perfMaxRenderScale || 0.90, nextScale + 0.020);
+                        else if (measuredFps > 36.0) nextScale = Math.min(this.perfMaxRenderScale || 0.90, nextScale + 0.010);
                         if (Math.abs(nextScale - this.perfRenderScale) >= 0.009) {
                             this.perfRenderScale = nextScale;
                             this.onResize();
-                            if (this.ui.dlssBadge) this.ui.dlssBadge.textContent = `ULTRA LOW ${Math.round(nextScale * 100)}%`;
+                            if (this.ui.dlssBadge) this.ui.dlssBadge.textContent = `ADAPTIVE UPSCALE ${Math.round(nextScale * 100)}%`;
                         }
                         this.perfScaleSampleTime = 0;
                         this.perfScaleSampleFrames = 0;
