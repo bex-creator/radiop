@@ -155,6 +155,12 @@
         #mobile-controls { display: none; z-index: 26; }
         #mp-name, #mp-code-input { user-select: text; -webkit-user-select: text; }
         #mp-code-input { text-transform: uppercase; }
+    
+        /* Locker door-close vent overlay animation */
+        @keyframes slatsClose { from { transform: translateY(-14%); opacity: 0; } to { transform: none; opacity: 1; } }
+        @keyframes slatsOpen { from { opacity: 1; } to { opacity: 0; transform: translateY(8%); } }
+        #locker-slats.in { animation: slatsClose .45s cubic-bezier(.2,.8,.2,1) .34s both; }
+        #locker-slats.out { animation: slatsOpen .22s ease-in both; }
     </style>
 </head>
 <body>
@@ -4767,6 +4773,153 @@
         return buildMonster();
     }
 
+
+    // ===================== HIGH-FIDELITY LOCKER KIT (shared geometry + PBR paint) =====================
+    function getLockerKit() {
+        if (window.__lockerKit) return window.__lockerKit;
+        const P = PBRFactory, S = 512, rng = P.makeRng(771);
+        const A = P.makeCanvas(S, S), a = A.getContext('2d');
+        const H = P.makeCanvas(S, S), h = H.getContext('2d');
+        const R = P.makeCanvas(S, S), r = R.getContext('2d');
+        a.fillStyle = '#c9cdc7'; a.fillRect(0, 0, S, S);
+        h.fillStyle = '#808080'; h.fillRect(0, 0, S, S);
+        r.fillStyle = '#707070'; r.fillRect(0, 0, S, S);
+        const blob = (x, y, rad, col) => {
+            const rs = Array.from({ length: 9 }, () => 0.55 + rng() * 0.8);
+            for (const [c, f] of [[a, col], [h, '#2a2a2a'], [r, '#ececec']]) {
+                c.fillStyle = f; c.beginPath();
+                for (let k = 0; k < 9; k++) {
+                    const an = k / 9 * 6.283, px = x + Math.cos(an) * rad * rs[k], py = y + Math.sin(an) * rad * rs[k];
+                    k ? c.lineTo(px, py) : c.moveTo(px, py);
+                }
+                c.fill();
+            }
+        };
+        // chipped paint exposing bare steel / rust, with rust bleed streaks
+        for (let i = 0; i < 70; i++) {
+            const x = rng() * S, y = rng() * S, rad = 2 + rng() * rng() * 18, rust = rng() < 0.6;
+            blob(x, y, rad, rust ? '#6b3a1f' : '#868a8c');
+            if (rust && rng() < 0.6) {
+                const g = a.createLinearGradient(0, y, 0, y + 40 + rng() * 140);
+                g.addColorStop(0, 'rgba(105,50,20,.42)'); g.addColorStop(1, 'rgba(105,50,20,0)');
+                a.fillStyle = g; a.fillRect(x - rad * 0.4, y, rad * 0.8, 190);
+            }
+        }
+        // dents (height only)
+        for (let i = 0; i < 9; i++) {
+            const x = rng() * S, y = rng() * S, rr = 20 + rng() * 40, g = h.createRadialGradient(x, y, 0, x, y, rr);
+            g.addColorStop(0, 'rgba(40,40,40,.75)'); g.addColorStop(0.7, 'rgba(120,120,120,.2)'); g.addColorStop(1, 'rgba(128,128,128,0)');
+            h.fillStyle = g; h.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+        }
+        // scratches
+        for (let i = 0; i < 110; i++) {
+            const x = rng() * S, y = rng() * S, an = rng() * 3.14, L = 8 + rng() * 60, lw = 0.6 + rng() * 0.8;
+            for (const [c, st] of [[a, 'rgba(215,218,216,.4)'], [h, 'rgba(0,0,0,.55)']]) {
+                c.strokeStyle = st; c.lineWidth = lw; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(an) * L, y + Math.sin(an) * L); c.stroke();
+            }
+        }
+        // floor-level grime
+        const gr = a.createLinearGradient(0, S * 0.62, 0, S);
+        gr.addColorStop(0, 'rgba(25,18,12,0)'); gr.addColorStop(1, 'rgba(25,18,12,.62)');
+        a.fillStyle = gr; a.fillRect(0, 0, S, S);
+
+        const nc = P.heightToNormalCanvas(H, 2.6);
+        const nMap = P.wrapTex(nc.canvas || nc, 1, 1, false), rMap = P.wrapTex(R, 1, 1, false), aMap = P.wrapTex(A, 1, 1, true);
+        const paint = [0x6f8070, 0x66727c, 0x7d776a, 0x586064].map(c => new THREE.MeshPhysicalMaterial({
+            color: c, map: aMap, normalMap: nMap, normalScale: new THREE.Vector2(1.6, 1.6), roughnessMap: rMap,
+            roughness: 1, metalness: 0.22, clearcoat: 0.28, clearcoatRoughness: 0.55, envMapIntensity: 1.15
+        }));
+        const std = (c, ro, me, e) => new THREE.MeshStandardMaterial({ color: c, roughness: ro, metalness: me, envMapIntensity: e || 1 });
+        const sp = P.makeCanvas(32, 32), sx = sp.getContext('2d'), sg = sx.createRadialGradient(16, 16, 0, 16, 16, 16);
+        sg.addColorStop(0, 'rgba(255,255,255,.9)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+        sx.fillStyle = sg; sx.fillRect(0, 0, 32, 32);
+        const bx = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+        return window.__lockerKit = {
+            bx, sprite: new THREE.CanvasTexture(sp),
+            mats: { paint, inner: std(0x2b3234, 0.78, 0.75), dark: std(0x050607, 0.9, 0.3), chrome: std(0xa7b0b5, 0.2, 1, 1.7), steel: std(0x464d50, 0.5, 0.9) },
+            G: { slat: bx(0.5, 0.02, 0.036), rivet: new THREE.SphereGeometry(0.0085, 6, 4), barrel: new THREE.CylinderGeometry(0.0125, 0.0125, 0.11, 10),
+                 lever: new THREE.CylinderGeometry(0.0105, 0.0105, 0.16, 10), knob: new THREE.SphereGeometry(0.016, 10, 8), rail: new THREE.CylinderGeometry(0.01, 0.01, 0.8, 8) }
+        };
+    }
+    function lockerPlateTex(n) {
+        const c = PBRFactory.makeCanvas(128, 64), x = c.getContext('2d');
+        x.fillStyle = '#cfcbbd'; x.fillRect(0, 0, 128, 64);
+        x.fillStyle = 'rgba(70,52,30,.25)'; x.fillRect(0, 44, 128, 20);
+        x.fillStyle = '#1b1b1b'; x.font = 'bold 40px "Special Elite", monospace'; x.textAlign = 'center';
+        x.fillText(String(n).padStart(3, '0'), 64, 46);
+        const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; return tex;
+    }
+
+
+    // ===================== DOOR REALISM KIT (world-scale paint, grime overlays) =====================
+    function worldUV(geo, w, h, d) {
+        const uv = geo.attributes.uv, T = 1.25, s = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+        for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const k = f * 4 + i; uv.setXY(k, uv.getX(k) * s[f][0] / T, uv.getY(k) * s[f][1] / T); }
+        uv.needsUpdate = true; return geo;
+    }
+    function getDoorKit() {
+        if (window.__doorKit) return window.__doorKit;
+        const P = PBRFactory, S = 512, rng = P.makeRng(1313);
+        const mk = (w, h) => { const c = P.makeCanvas(w, h); return [c, c.getContext('2d')]; };
+        const [A, a] = mk(S, S), [H, h] = mk(S, S), [R, r] = mk(S, S);
+        a.fillStyle = '#c4c9c3'; a.fillRect(0, 0, S, S); h.fillStyle = '#808080'; h.fillRect(0, 0, S, S); r.fillStyle = '#6a6a6a'; r.fillRect(0, 0, S, S);
+        const wrap = fn => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) fn(ox, oy); };
+        for (let i = 0; i < 40; i++) {   // roller mottling (tileable)
+            const x = rng() * S, y = rng() * S, rad = 30 + rng() * 70, al = 0.05 + rng() * 0.1;
+            wrap((ox, oy) => { const g = a.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad); g.addColorStop(0, 'rgba(60,55,45,' + al + ')'); g.addColorStop(1, 'rgba(60,55,45,0)'); a.fillStyle = g; a.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2); });
+        }
+        for (let i = 0; i < 90; i++) {   // chipped paint -> bare steel / rust, with rust runs
+            const x = rng() * S, y = rng() * S, rad = 2 + rng() * rng() * 16, rust = rng() < 0.6, rs = Array.from({ length: 9 }, () => 0.55 + rng() * 0.8), len = 30 + rng() * 120, run = rust && rng() < 0.55;
+            wrap((ox, oy) => {
+                for (const [c, f] of [[a, rust ? '#6b3a1f' : '#868a8c'], [h, '#2a2a2a'], [r, '#ececec']]) {
+                    c.fillStyle = f; c.beginPath();
+                    for (let k = 0; k < 9; k++) { const an = k / 9 * 6.283, px = x + ox + Math.cos(an) * rad * rs[k], py = y + oy + Math.sin(an) * rad * rs[k]; k ? c.lineTo(px, py) : c.moveTo(px, py); }
+                    c.fill();
+                }
+                if (run) { const g = a.createLinearGradient(0, y + oy, 0, y + oy + len); g.addColorStop(0, 'rgba(105,50,20,.4)'); g.addColorStop(1, 'rgba(105,50,20,0)'); a.fillStyle = g; a.fillRect(x + ox - rad * 0.4, y + oy, rad * 0.8, len); }
+            });
+        }
+        for (let i = 0; i < 140; i++) {   // scratches
+            const x = rng() * S, y = rng() * S, an = rng() * 3.14, L = 8 + rng() * 60, lw = 0.6 + rng() * 0.8;
+            wrap((ox, oy) => { for (const [c, st] of [[a, 'rgba(215,218,216,.38)'], [h, 'rgba(0,0,0,.55)']]) { c.strokeStyle = st; c.lineWidth = lw; c.beginPath(); c.moveTo(x + ox, y + oy); c.lineTo(x + ox + Math.cos(an) * L, y + oy + Math.sin(an) * L); c.stroke(); } });
+        }
+        // Whole-leaf wear overlay: floor grime, soot, edge wear, rust drips, oily handprints, optional dried blood smear
+        const leaf = blood => {
+            const [c, g] = mk(512, 640);
+            const vg = (x0, y0, x1, y1, s0, s1, rx, ry, rw, rh) => { const q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, s0); q.addColorStop(1, s1); g.fillStyle = q; g.fillRect(rx, ry, rw, rh); };
+            vg(0, 400, 0, 640, 'rgba(20,15,10,0)', 'rgba(20,15,10,.65)', 0, 0, 512, 640);
+            vg(0, 0, 0, 80, 'rgba(15,12,10,.4)', 'rgba(15,12,10,0)', 0, 0, 512, 80);
+            vg(0, 0, 40, 0, 'rgba(15,12,10,.35)', 'rgba(15,12,10,0)', 0, 0, 40, 640);
+            vg(512, 0, 472, 0, 'rgba(15,12,10,.35)', 'rgba(15,12,10,0)', 472, 0, 40, 640);
+            for (let i = 0; i < 18; i++) { const x = rng() * 512, y0 = rng() * 560, len = 40 + rng() * 200; vg(0, y0, 0, y0 + len, 'rgba(110,52,22,.34)', 'rgba(110,52,22,0)', x, y0, 2 + rng() * 5, len); }
+            for (let i = 0; i < 7; i++) { const x = 90 + rng() * 330, y = 390 + rng() * 90, rr = 14 + rng() * 22, q = g.createRadialGradient(x, y, 0, x, y, rr); q.addColorStop(0, 'rgba(190,185,168,' + (0.12 + rng() * 0.1) + ')'); q.addColorStop(1, 'rgba(190,185,168,0)'); g.fillStyle = q; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+            if (blood) {
+                g.strokeStyle = 'rgba(72,8,8,.6)'; g.lineCap = 'round';
+                for (let k = 0; k < 4; k++) { g.lineWidth = 16 - k * 3.5; g.beginPath(); g.moveTo(395 - k * 8, 400 + k * 6); g.bezierCurveTo(330, 430, 300, 500, 250 - k * 20, 560); g.stroke(); }
+                for (let i = 0; i < 5; i++) vg(0, 440, 0, 520 + rng() * 80, 'rgba(72,8,8,.55)', 'rgba(72,8,8,0)', 330 + i * 12, 440, 3, 100);
+                g.fillStyle = 'rgba(80,10,10,.5)'; g.beginPath(); g.ellipse(410, 372, 26, 32, 0.2, 0, 6.283); g.fill();
+                for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(386 + i * 17, 330 - (i % 3) * 5, 6, 20, -0.15 + i * 0.12, 0, 6.283); g.fill(); }
+            }
+            const tx = new THREE.CanvasTexture(c); tx.encoding = THREE.sRGBEncoding; tx.anisotropy = P.maxAniso || 4; return tx;
+        };
+        // Floor drag-arcs where the leaf sweeps
+        const [FC, fg] = mk(512, 512);
+        for (let i = 0; i < 70; i++) {
+            const rr = 70 + rng() * 180, a0 = rng() * 6.283, sp = 0.3 + rng() * 1.2, dark = rng() < 0.5;
+            fg.strokeStyle = dark ? 'rgba(18,14,10,' + (0.12 + rng() * 0.2) + ')' : 'rgba(185,180,165,' + (0.1 + rng() * 0.2) + ')';
+            fg.lineWidth = 0.6 + rng() * 2; fg.beginPath(); fg.arc(256, 256, rr, a0, a0 + sp); fg.stroke();
+        }
+        fg.fillStyle = 'rgba(15,12,9,.22)'; fg.fillRect(0, 248, 512, 16);
+        // Dirty wired-glass smudges
+        const [GC, gg] = mk(128, 128);
+        gg.fillStyle = '#dfe4e2'; gg.fillRect(0, 0, 128, 128);
+        for (let i = 0; i < 26; i++) { const x = rng() * 128, y = rng() * 128, rr = 6 + rng() * 26, q = gg.createRadialGradient(x, y, 0, x, y, rr); q.addColorStop(0, 'rgba(40,38,30,' + (0.15 + rng() * 0.25) + ')'); q.addColorStop(1, 'rgba(40,38,30,0)'); gg.fillStyle = q; gg.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+        for (let i = 0; i < 12; i++) { gg.fillStyle = 'rgba(30,28,22,.2)'; gg.fillRect(rng() * 128, rng() * 40, 1 + rng() * 2, 30 + rng() * 90); }
+        const nc = P.heightToNormalCanvas(H, 2.4), ncv = nc && nc.getContext ? nc : (nc && nc.canvas) || H;
+        const fl = new THREE.CanvasTexture(FC); fl.encoding = THREE.sRGBEncoding;
+        return window.__doorKit = { map: P.wrapTex(A, 1, 1, true), normal: P.wrapTex(ncv, 1, 1, false), rough: P.wrapTex(R, 1, 1, false), smudge: P.wrapTex(GC, 1, 1, true), floor: fl, leaf: [leaf(false), leaf(true)] };
+    }
+
     class AxonTapeGame {
             constructor() {
                 this.audio = new SpatialHorrorAudio();
@@ -5917,6 +6070,9 @@
                     this.spawnLocker(15, 10, Math.PI / 2, rustMat);
                     this.spawnLocker(1, 14, Math.PI / 2, rustMat);
                     this.spawnLocker(15, 16, -Math.PI / 2, rustMat);
+                    this.spawnLocker(9, 18, Math.PI / 2, rustMat);
+                    this.spawnLocker(11, 18, -Math.PI / 2, rustMat);
+                    { const a = this.lockers[this.lockers.length - 2]; a.openAt = 1.4; a.ajarA = -0.5; }
 
                     this.addCeilingFixture(10, 19, 0x8ea8a4, 0.85, 6.8, 'fluo', 0.14);
                     const blow = this.addCeilingFixture(10, 13, 0xa2bdb4, 0.95, 7.2, 'fluo', 0.16);
@@ -6764,6 +6920,78 @@
                 btn.position.set(1.78, 1.42, -0.12);
                 frameGroup.add(btn);
 
+                                // ---- Realism pass: industrial freight-elevator hardware ----
+                const cvTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const tx = new THREE.CanvasTexture(c); tx.anisotropy = this.maxAniso || 4; tx.encoding = THREE.sRGBEncoding; return tx; };
+                const grime = (g, w, h, n, col) => { for (let i = 0; i < n; i++) { g.fillStyle = 'rgba(' + col + ',' + (Math.random() * 0.25) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 8, 1 + Math.random() * 3); } };
+                const hazTex = cvTex(256, 32, (g, w, h) => {
+                    g.fillStyle = '#b8942a'; g.fillRect(0, 0, w, h); g.fillStyle = '#16140f';
+                    for (let i = -h; i < w + h; i += 32) { g.beginPath(); g.moveTo(i, h); g.lineTo(i + 16, h); g.lineTo(i + 16 + h, 0); g.lineTo(i + h, 0); g.fill(); }
+                    grime(g, w, h, 700, '20,16,10');
+                });
+                hazTex.wrapS = hazTex.wrapT = THREE.RepeatWrapping; hazTex.repeat.set(10, 1);
+                const dpTex = cvTex(128, 128, (g, w, h) => {
+                    g.fillStyle = '#5b6065'; g.fillRect(0, 0, w, h);
+                    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.save(); g.translate(x * 16 + 8, y * 16 + 8); g.rotate((x + y) % 2 ? 0.785 : -0.785); g.fillStyle = '#8b9196'; g.fillRect(-5, -1.3, 10, 2.6); g.restore(); }
+                    grime(g, w, h, 500, '25,20,15');
+                });
+                dpTex.wrapS = dpTex.wrapT = THREE.RepeatWrapping; dpTex.repeat.set(12, 3);
+                const plateTex = cvTex(256, 384, (g, w, h) => {
+                    g.fillStyle = '#c9c5b4'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2a2824'; g.lineWidth = 6; g.strokeRect(8, 8, w - 16, h - 16);
+                    g.fillStyle = '#1d1b18'; g.textAlign = 'center';
+                    g.font = 'bold 34px "Special Elite", monospace'; g.fillText('FREIGHT', w / 2, 64); g.fillText('ELEVATOR', w / 2, 104); g.fillText('No. 4', w / 2, 144);
+                    g.font = 'bold 26px "Special Elite", monospace'; g.fillText('MAX LOAD', w / 2, 210); g.fillText('KG', w / 2, 304);
+                    g.font = 'bold 56px "Special Elite", monospace'; g.fillText('4500', w / 2, 270);
+                    g.font = '18px monospace'; g.fillText('AUTHORIZED STAFF ONLY', w / 2, 352);
+                    grime(g, w, h, 600, '60,40,20');
+                });
+                const dialTex = cvTex(128, 128, (g) => {
+                    g.fillStyle = '#d6d2c0'; g.beginPath(); g.arc(64, 64, 62, 0, 6.283); g.fill();
+                    g.strokeStyle = '#1b1a17'; g.lineWidth = 2;
+                    for (let i = 0; i <= 10; i++) { const a = -2.35 + i * 0.47, r0 = i % 5 ? 48 : 42; g.beginPath(); g.moveTo(64 + Math.cos(a) * r0, 64 + Math.sin(a) * r0); g.lineTo(64 + Math.cos(a) * 55, 64 + Math.sin(a) * 55); g.stroke(); }
+                    g.fillStyle = '#1b1a17'; g.font = 'bold 14px monospace'; g.textAlign = 'center'; g.fillText('LOAD', 64, 96);
+                    grime(g, 128, 128, 160, '70,55,30');
+                });
+                const steel = new THREE.MeshStandardMaterial({ color: 0x3a3f44, roughness: 0.5, metalness: 0.88, envMapIntensity: 1.4 });
+                const chromeM = new THREE.MeshStandardMaterial({ color: 0xb9c0c5, roughness: 0.18, metalness: 1, envMapIntensity: 1.8 });
+                const rubberM = new THREE.MeshStandardMaterial({ color: 0x0c0d0e, roughness: 0.85, metalness: 0.05 });
+                const bx2 = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.receiveShadow = true; frameGroup.add(m); return m; };
+                const plane = (w, h, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = Math.PI; frameGroup.add(m); return m; };
+                const dm = new THREE.Object3D();
+                // Riveted jambs, lintel, diamond-plate sill, worn hazard stripe
+                bx2(0.12, 3.3, 0.12, rustMat, -1.55, 1.65, -0.05); bx2(0.12, 3.3, 0.12, rustMat, 1.55, 1.65, -0.05);
+                bx2(3.22, 0.08, 0.2, steel, 0, 3.02, -0.1);
+                const riv = new THREE.InstancedMesh(new THREE.SphereGeometry(0.014, 6, 4), chromeM, 30); let ri = 0;
+                for (const rx of [-1.55, 1.55]) for (let k = 0; k < 15; k++) { dm.position.set(rx, 0.2 + k * 0.215, -0.112); dm.rotation.set(0, 0, 0); dm.scale.set(1, 1, 0.55); dm.updateMatrix(); riv.setMatrixAt(ri++, dm.matrix); }
+                riv.frustumCulled = false; frameGroup.add(riv);
+                bx2(3.2, 0.05, 0.5, new THREE.MeshStandardMaterial({ map: dpTex, roughness: 0.5, metalness: 0.85, envMapIntensity: 1.3 }), 0, 0.025, -0.22);
+                const haz = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.3), new THREE.MeshStandardMaterial({ map: hazTex, roughness: 0.75, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+                haz.rotation.x = -Math.PI / 2; haz.position.set(0, 0.008, -0.62); frameGroup.add(haz);
+                // Collapsible scissor-gate lattice (moves with the gate)
+                const lat = new THREE.InstancedMesh(new THREE.BoxGeometry(0.014, 0.91, 0.014), barMat, 60); let li = 0;
+                for (let i = 0; i < 10; i++) for (let b = 0; b < 3; b++) for (const sg of [-1, 1]) {
+                    dm.position.set(-1.26 + i * 0.28, 0.645 + b * 0.87, -0.035); dm.rotation.set(0, 0, sg * 0.311); dm.scale.set(1, 1, 1); dm.updateMatrix(); lat.setMatrixAt(li++, dm.matrix);
+                }
+                lat.frustumCulled = false; gate.add(lat);
+                // Stamped capacity plate + analog load gauge with a trembling needle
+                bx2(0.38, 0.54, 0.04, steel, -1.78, 1.42, -0.02);
+                plane(0.32, 0.48, new THREE.MeshStandardMaterial({ map: plateTex, roughness: 0.55, metalness: 0.3 }), -1.78, 1.42, -0.045);
+                plane(0.22, 0.22, new THREE.MeshStandardMaterial({ map: dialTex, roughness: 0.6, alphaTest: 0.5 }), -1.78, 2.02, -0.05);
+                const bez = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.012, 10, 32), chromeM); bez.position.set(-1.78, 2.02, -0.055); frameGroup.add(bez);
+                plane(0.22, 0.22, new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, roughness: 0.03, clearcoat: 1, depthWrite: false, envMapIntensity: 1.6 }), -1.78, 2.02, -0.068);
+                const needle = new THREE.Group(); needle.position.set(-1.78, 2.02, -0.06);
+                const nb = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.085, 0.003), new THREE.MeshBasicMaterial({ color: 0x6a1511 })); nb.position.y = 0.035; needle.add(nb);
+                frameGroup.add(needle); this.elevNeedle = needle;
+                // Control panel: bezel, E-stop mushroom, rubber boot, key switch, conduit run
+                bx2(0.38, 0.54, 0.04, steel, 1.78, 1.42, -0.02);
+                const estop = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.044, 0.04, 20), new THREE.MeshStandardMaterial({ color: 0xa81616, roughness: 0.3, metalness: 0.1, envMapIntensity: 1.2 }));
+                estop.rotation.x = Math.PI / 2; estop.position.set(1.78, 1.6, -0.14); frameGroup.add(estop);
+                const collar = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.008, 8, 24), new THREE.MeshStandardMaterial({ color: 0xc9a31c, roughness: 0.5, metalness: 0.4 })); collar.position.set(1.78, 1.6, -0.12); frameGroup.add(collar);
+                const boot = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.011, 8, 24), rubberM); boot.position.set(1.78, 1.42, -0.12); frameGroup.add(boot);
+                const key = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.025, 16), chromeM); key.rotation.x = Math.PI / 2; key.position.set(1.78, 1.24, -0.125); frameGroup.add(key);
+                const cH = WALL_H - 1.78;
+                const conduit = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, cH, 10), steel); conduit.position.set(2.02, 1.78 + cH / 2, -0.1); frameGroup.add(conduit);
+                bx2(0.12, 0.12, 0.07, steel, 2.02, 1.78, -0.1);
+
                 this.scene.add(frameGroup);
                 this.elevator.gate = gate;
                 this.elevator.leds = leds;
@@ -7250,7 +7478,7 @@
                     const cylCache = new Map();
                     const box = (w, h, d) => {
                         const k = `${w.toFixed(3)}:${h.toFixed(3)}:${d.toFixed(3)}`;
-                        if (!boxCache.has(k)) boxCache.set(k, new THREE.BoxGeometry(w, h, d));
+                        if (!boxCache.has(k)) boxCache.set(k, worldUV(new THREE.BoxGeometry(w, h, d), w, h, d));
                         return boxCache.get(k);
                     };
                     const cylinder = (r1, r2, h, seg = 10) => {
@@ -7272,6 +7500,13 @@
                         label: null
                     };
                     this._doorKit = { box, cylinder, mats };
+                    {
+                        const dk = getDoorKit();
+                        const tint = (m, c, mt) => { m.color.setHex(c); m.map = dk.map; m.normalMap = dk.normal; m.normalScale = new THREE.Vector2(1.3, 1.3); m.roughnessMap = dk.rough; m.roughness = 1; m.metalness = mt; m.needsUpdate = true; };
+                        tint(mats.frame, 0x5a675f, 0.25); tint(mats.panel, 0x77867a, 0.2); tint(mats.inset, 0x5b695f, 0.25); tint(mats.edge, 0x2b312e, 0.55); tint(mats.wornSteel, 0x7c8584, 0.8);
+                        mats.stainless.color.setHex(0x7d878b); mats.stainless.roughness = 0.42;
+                        mats.glass.map = dk.smudge; mats.glass.needsUpdate = true;
+                    }
                 }
 
                 const kit = this._doorKit;
@@ -7314,7 +7549,7 @@
                 // Door leaf: thick, textured, fire-rated steel with a shadowed inner edge.
                 const pivot = new THREE.Group();
                 pivot.position.set(-doorW * 0.5, 0, 0);
-                const slab = new THREE.Mesh(kit.box(doorW, doorH, 0.18), rustMat);
+                const slab = new THREE.Mesh(kit.box(doorW, doorH, 0.18), [M.edge, M.edge, M.edge, M.edge, M.panel, M.panel]);
                 slab.position.set(doorW * 0.5, doorH * 0.5, 0);
                 slab.castShadow = true;
                 slab.receiveShadow = true;
@@ -7509,6 +7744,16 @@
                     boardPlanks.push(board);
                 });
 
+                if (!kit.decal) {
+                    const dk = getDoorKit(), dm = o => new THREE.MeshStandardMaterial(Object.assign({ transparent: true, depthWrite: false, roughness: 0.92, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, o));
+                    kit.decal = { leaf: dk.leaf.map(t => dm({ map: t })), floor: dm({ map: dk.floor, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), gLeaf: new THREE.PlaneGeometry(doorW - 0.08, doorH - 0.1), gFloor: new THREE.CircleGeometry(doorW, 40) };
+                }
+                {
+                    const di = this.doors.length, D = kit.decal;
+                    const fr = new THREE.Mesh(D.gLeaf, D.leaf[di % 2]); fr.position.set(doorW * 0.5, doorH * 0.5, 0.176); pivot.add(fr);
+                    const bk = new THREE.Mesh(D.gLeaf, D.leaf[(di + 1) % 2]); bk.rotation.y = Math.PI; bk.position.set(doorW * 0.5, doorH * 0.5, -0.095); pivot.add(bk);
+                    const sc = new THREE.Mesh(D.gFloor, D.floor); sc.rotation.x = -Math.PI / 2; sc.position.set(-doorW * 0.5, 0.006, 0); frameGroup.add(sc);
+                }
                 frameGroup.add(pivot);
                 this.scene.add(frameGroup);
 
@@ -7534,30 +7779,70 @@
                 const backDir = new THREE.Vector3(-Math.sin(rotY), 0, -Math.cos(rotY));
                 const frontDir = backDir.clone().negate();
                 const pos = new THREE.Vector3(p.x, 0, p.z).addScaledVector(backDir, CELL * 0.34);
-
+                const K = getLockerKit(), M = K.mats, G = K.G, bx = K.bx;
+                const idx = this.lockers.length, paint = M.paint[idx % M.paint.length];
+                const W = 0.86, HT = 2.24, D = 0.72, t = 0.022;
                 const g = new THREE.Group();
-                g.position.copy(pos);
-                g.rotation.y = rotY;
+                g.position.copy(pos); g.rotation.y = rotY;
+                const add = (geo, mat, x, y, z, par, cast) => {
+                    const m = new THREE.Mesh(geo, mat);
+                    m.position.set(x, y, z); m.castShadow = !!cast; m.receiveShadow = true;
+                    (par || g).add(m); return m;
+                };
+                // Folded sheet-steel shell (hollow, open front) on a rusted kick plinth
+                add(bx(t, HT, D), paint, -W / 2 + t / 2, HT / 2, 0, g, 1);
+                add(bx(t, HT, D), paint, W / 2 - t / 2, HT / 2, 0, g, 1);
+                add(bx(W, HT, t), paint, 0, HT / 2, -D / 2 + t / 2, g, 1);
+                add(bx(W, t, D), paint, 0, HT - t / 2, 0, g, 1);
+                add(bx(W - 2 * t, t, D - t), M.inner, 0, 0.11 + t / 2, -t / 2);
+                add(bx(W, 0.11, D - 0.03), rustMat, 0, 0.055, -0.015);
+                // Door frame with return lip
+                const fz = D / 2 + 0.004, fh = HT - 0.11;
+                add(bx(0.05, fh, 0.024), paint, -W / 2 + 0.025, 0.11 + fh / 2, fz);
+                add(bx(0.05, fh, 0.024), paint, W / 2 - 0.025, 0.11 + fh / 2, fz);
+                add(bx(W, 0.05, 0.024), paint, 0, HT - 0.025, fz);
+                add(bx(W - 0.1, 0.05, 0.024), paint, 0, 0.135, fz);
+                // Interior: hat shelf, coat rail, hooks
+                add(bx(W - 2 * t, 0.012, D - 0.1), M.steel, 0, HT - 0.46, -0.03);
+                add(G.rail, M.chrome, 0, HT - 0.56, -0.2).rotation.z = Math.PI / 2;
+                for (const hx of [-0.22, 0.02, 0.26]) add(bx(0.012, 0.07, 0.012), M.chrome, hx, HT - 0.6, -0.17).rotation.x = 0.5;
 
-                const darkMat = new THREE.MeshStandardMaterial({ color: 0x070809, roughness: 0.88, metalness: 0.3 });
-                const chromeMat = new THREE.MeshStandardMaterial({ color: 0x7e888e, roughness: 0.26, metalness: 0.92 });
-
-                const body = new THREE.Mesh(new THREE.BoxGeometry(0.86, 2.24, 0.72), rustMat);
-                body.position.y = 1.12; body.castShadow = true; body.receiveShadow = true; g.add(body);
-                // Recessed Door Seam Trim + Louvered Upper & Lower Vent Slats + Handle Cup
-                const trim = new THREE.Mesh(new THREE.BoxGeometry(0.76, 2.12, 0.04), darkMat);
-                trim.position.set(0, 1.12, 0.35); g.add(trim);
-                const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.72, 2.08, 0.04), rustMat);
-                doorPanel.position.set(0, 1.12, 0.365); g.add(doorPanel);
-
-                for (let i = 0; i < 5; i++) {
-                    const slatT = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.028, 0.03), darkMat);
-                    slatT.position.set(0, 1.68 + i * 0.068, 0.385); g.add(slatT);
-                    const slatB = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.028, 0.03), darkMat);
-                    slatB.position.set(0, 0.28 + i * 0.068, 0.385); g.add(slatB);
+                // Hinged door (pivot on the left jamb)
+                const hp = new THREE.Vector3(-W / 2 + 0.03, 0, D / 2 + 0.018);
+                const hinge = new THREE.Group(); hinge.position.copy(hp); g.add(hinge);
+                const dW = 0.758, dH = 2.02, dT = 0.028, cx = dW / 2 + 0.012, cy = 0.165 + dH / 2;
+                add(bx(dW, dH, dT), paint, cx, cy, 0, hinge, 1);
+                add(bx(0.02, dH, 0.032), paint, 0.022, cy, -0.026, hinge);
+                add(bx(0.02, dH, 0.032), paint, dW + 0.002, cy, -0.026, hinge);
+                add(bx(dW, 0.02, 0.032), paint, cx, 0.175, -0.026, hinge);
+                add(bx(dW, 0.02, 0.032), paint, cx, 0.155 + dH, -0.026, hinge);
+                // Louvred vents: dark recess + 18 angled slats (instanced)
+                const dm = new THREE.Object3D(), slats = new THREE.InstancedMesh(G.slat, paint, 18); let si = 0;
+                for (const vy of [1.9, 0.46]) {
+                    add(bx(0.54, 0.4, 0.008), M.dark, cx, vy, dT / 2 + 0.001, hinge);
+                    for (let k = 0; k < 9; k++) {
+                        dm.position.set(cx, vy - 0.17 + k * 0.0425, dT / 2 + 0.014); dm.rotation.set(0.62, 0, 0); dm.updateMatrix();
+                        slats.setMatrixAt(si++, dm.matrix);
+                    }
                 }
-                const handleCup = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, 0.04), chromeMat);
-                handleCup.position.set(0.25, 1.18, 0.39); g.add(handleCup);
+                slats.frustumCulled = false; slats.receiveShadow = true; hinge.add(slats);
+                // Rivets along both edges
+                const riv = new THREE.InstancedMesh(G.rivet, M.chrome, 16); let ri = 0;
+                dm.rotation.set(0, 0, 0); dm.scale.set(1, 1, 0.6);
+                for (const rx of [0.045, dW - 0.02]) for (let k = 0; k < 8; k++) { dm.position.set(rx, 0.24 + k * 0.27, dT / 2); dm.updateMatrix(); riv.setMatrixAt(ri++, dm.matrix); }
+                riv.frustumCulled = false; hinge.add(riv);
+                // Hinge barrels
+                for (const by of [0.38, 1.17, 1.96]) add(G.barrel, M.steel, 0.004, by, dT / 2, hinge);
+                // Recessed pull-handle with lifting latch lever
+                const hx = dW - 0.05;
+                add(bx(0.07, 0.22, 0.01), M.dark, hx, 1.2, dT / 2 + 0.001, hinge);
+                add(bx(0.052, 0.17, 0.006), M.steel, hx, 1.2, dT / 2 + 0.008, hinge);
+                const handle = new THREE.Group(); handle.position.set(hx, 1.13, dT / 2 + 0.02); hinge.add(handle);
+                add(G.lever, M.chrome, 0, 0.075, 0, handle); add(G.knob, M.chrome, 0, 0.155, 0, handle);
+                // Stamped number plate in a chrome holder
+                const plate = new THREE.Mesh(bx(0.1, 0.052, 0.004), new THREE.MeshStandardMaterial({ map: lockerPlateTex(101 + idx * 7), roughness: 0.6, metalness: 0.2 }));
+                plate.position.set(cx, 1.58, dT / 2 + 0.003); hinge.add(plate);
+                add(bx(0.114, 0.066, 0.003), M.chrome, cx, 1.58, dT / 2 + 0.0015, hinge);
 
                 this.scene.add(g);
                 this.addContactShadow(pos.x, pos.z, 0.65, 0.65, 0.78);
@@ -7570,8 +7855,205 @@
                     insidePos: pos.clone().add(new THREE.Vector3(0, STAND_EYE - 0.08, 0)),
                     exitPos: pos.clone().addScaledVector(frontDir, 1.02),
                     lookYaw: Math.atan2(-frontDir.x, -frontDir.z),
-                    collider
+                    collider, g, hinge, handle, hp, front: frontDir.clone(),
+                    doorA: 0, doorV: 0, doorT: 0, handleA: 0, handleT: 0, mode: 'idle', seq: 0, ph: idx * 1.7
                 });
+            }
+
+            // ---------- Locker animation system ----------
+            lockerBegin(l, mode) {
+                l.mode = mode; l.seq = 0; l.handleT = 0.7; l.doorT = mode === 'enter' ? -1.85 : -1.75;
+                this.audio.playDoorCreak(l.pos.x, 1.3, l.pos.z);
+                const s = this.ui.lockerSlats;
+                if (mode === 'enter') {
+                    this.lockerCam = { from: this.camera.position.clone(), t: 0, dur: 0.6, yaw: this.camera.rotation.y };
+                    s.className = ''; void s.offsetWidth; s.className = 'in';
+                } else {
+                    this.lockerCam = { from: l.insidePos.clone(), t: 0, dur: 0.5 };
+                    s.className = 'out';
+                    setTimeout(() => { if (!this.player.hidingLocker) s.style.display = 'none'; }, 230);
+                }
+            }
+
+            lockerDust(l, n) {
+                if (!this.dust) {
+                    const N = 120, geo = new THREE.BufferGeometry();
+                    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3).fill(-999), 3));
+                    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: getLockerKit().sprite, size: 0.12, color: 0x4a453d, transparent: true, opacity: 0.3, depthWrite: false }));
+                    pts.frustumCulled = false; this.scene.add(pts);
+                    this.dust = { N, i: 0, v: new Float32Array(N * 3), life: new Float32Array(N), pts, fade: 0 };
+                }
+                const D = this.dust, pa = D.pts.geometry.attributes.position.array, f = l.front;
+                for (let k = 0; k < n; k++) {
+                    const i = (D.i++) % D.N, w = new THREE.Vector3((Math.random() - 0.1) * 0.7, 0.25 + Math.random() * 1.9, 0.42);
+                    l.g.localToWorld(w);
+                    pa[i * 3] = w.x; pa[i * 3 + 1] = w.y; pa[i * 3 + 2] = w.z;
+                    D.v[i * 3] = f.x * (0.1 + Math.random() * 0.4) + (Math.random() - 0.5) * 0.3;
+                    D.v[i * 3 + 1] = 0.05 + Math.random() * 0.25;
+                    D.v[i * 3 + 2] = f.z * (0.1 + Math.random() * 0.4) + (Math.random() - 0.5) * 0.3;
+                    D.life[i] = 1;
+                }
+                D.fade = 1; D.pts.geometry.attributes.position.needsUpdate = true;
+            }
+
+            updateLockers(dt, t) {
+                if (this.elevNeedle) this.elevNeedle.rotation.z = -0.7 + Math.sin(t * 0.8) * 0.45 + Math.sin(t * 7.1) * 0.025;
+                if (!this.lockers.length) return;
+                const m = this.monster, reset = this.state === 'PLAYING' && this.playTime < 0.12;
+                for (const l of this.lockers) {
+                    if (reset && l.mode !== 'idle') {
+                        l.mode = 'idle'; l.doorA = l.doorV = l.doorT = 0; l.handleA = l.handleT = 0;
+                        l.hinge.position.copy(l.hp); l.hinge.rotation.set(0, 0, 0);
+                    }
+                    if (l.openAt && l.mode === 'idle' && this.state === 'PLAYING' && this.playTime > l.openAt) { l.mode = 'ajar'; this.audio.playDoorCreak(l.pos.x, 1.3, l.pos.z); }
+                    if (l.mode === 'ripped') {
+                        // Monster tears the door off: it flies outward and topples face-down
+                        l.seq += dt;
+                        const k = Math.min(1, l.seq / 0.55), e = k * k;
+                        l.hinge.position.set(l.hp.x + e * 0.5, e * 0.04, l.hp.z + e * 1.15);
+                        l.hinge.rotation.set(e * 1.5, e * 0.5, e * 0.25);
+                        if (k >= 1 && !l.thudded) { l.thudded = true; this.audio.playMetalBang(l.pos.x + l.front.x, 0.2, l.pos.z + l.front.z, 0.9); this.lockerDust(l, 40); }
+                        continue;
+                    }
+                    l.thudded = false;
+                    if (l.mode === 'enter') {
+                        l.seq += dt;
+                        if (l.seq > 0.26) { l.doorT = 0; l.handleT = 0; }
+                        if (l.seq > 0.6 && l.doorA > -0.05) l.mode = 'inside';
+                    } else if (l.mode === 'exit') {
+                        l.seq += dt;
+                        if (l.seq > 0.45) l.handleT = 0;
+                        if (l.seq > 1.6) l.mode = 'ajar';
+                    } else if (l.mode === 'ajar') {
+                        l.doorT = (l.ajarA || -1.2) + Math.sin(t * 0.6 + l.ph) * 0.05;
+                    }
+                    // Door spring with frame stop (slam + bounce) and hinge limit
+                    l.doorV += ((l.doorT - l.doorA) * 70 - l.doorV * 9) * dt;
+                    l.doorA += l.doorV * dt;
+                    if (l.doorA > 0) {
+                        if (l.doorV > 0.9) {
+                            this.audio.playMetalBang(l.pos.x, 1.3, l.pos.z, Math.min(0.8, 0.2 + l.doorV * 0.16));
+                            this.lockerDust(l, Math.min(14, Math.round(l.doorV * 3)));
+                        }
+                        l.doorA = 0; l.doorV *= -0.3;
+                    } else if (l.doorA < -2.05) { l.doorA = -2.05; l.doorV *= -0.3; }
+                    // Rattle when Specimen 09 is close to a closed locker
+                    const d = m && m.pos ? m.pos.distanceTo(l.pos) : 99;
+                    const near = (l.mode === 'idle' || l.mode === 'inside') ? Math.max(0, 1 - d / 6.5) : 0;
+                    const k = near * near * (m && m.state === 'PATROL' ? 0.6 : 1);
+                    l.handleA += (l.handleT - l.handleA) * Math.min(1, dt * 16);
+                    l.hinge.rotation.y = l.doorA + (k ? Math.sin(t * 58 + l.ph) * 0.0065 * k + Math.sin(t * 17 + l.ph) * 0.004 * k : 0);
+                    l.handle.rotation.z = -l.handleA - (k ? Math.sin(t * 40 + l.ph) * 0.05 * k : 0);
+                    l.g.rotation.z = k ? Math.sin(t * 43 + l.ph) * 0.0014 * k : 0;
+                }
+                const D = this.dust;
+                if (D && D.fade > 0) {
+                    const pa = D.pts.geometry.attributes.position.array; let live = 0;
+                    for (let i = 0; i < D.N; i++) {
+                        if (D.life[i] <= 0) continue;
+                        D.life[i] -= dt * 0.55;
+                        if (D.life[i] <= 0) { pa[i * 3 + 1] = -999; continue; }
+                        live = Math.max(live, D.life[i]);
+                        pa[i * 3] += D.v[i * 3] * dt; pa[i * 3 + 1] += D.v[i * 3 + 1] * dt; pa[i * 3 + 2] += D.v[i * 3 + 2] * dt;
+                        D.v[i * 3] *= 0.97; D.v[i * 3 + 2] *= 0.97;
+                    }
+                    D.fade = live; D.pts.material.opacity = 0.3 * Math.min(1, live * 1.6);
+                    D.pts.geometry.attributes.position.needsUpdate = true;
+                }
+            }
+
+            lockerCamBlend(dt) {
+                const c = this.lockerCam; if (!c) return;
+                c.t += dt / c.dur;
+                const k = Math.min(1, c.t), e = 1 - Math.pow(1 - k, 3), cam = this.camera;
+                cam.position.lerpVectors(c.from, cam.position, e);
+                cam.position.y -= Math.sin(k * Math.PI) * 0.05;
+                if (c.yaw !== undefined) {
+                    let dy = cam.rotation.y - c.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+                    cam.rotation.y = c.yaw + dy * e;
+                }
+                if (k >= 1) this.lockerCam = null;
+            }
+
+            initFootprints() {
+                // Instanced blood decals: one draw call, per-print age/opacity/mirror in a vec3 attribute.
+                const N = 256, c = PBRFactory.makeCanvas(128, 256), g = c.getContext('2d');
+                const el = (x, y, rx, ry, a, rot) => {
+                    g.save(); g.translate(x, y); g.rotate(rot || 0); g.scale(rx, ry);
+                    const q = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+                    q.addColorStop(0, 'rgba(255,255,255,' + a + ')'); q.addColorStop(0.78, 'rgba(255,255,255,' + a * 0.92 + ')'); q.addColorStop(1, 'rgba(255,255,255,0)');
+                    g.fillStyle = q; g.beginPath(); g.arc(0, 0, 1, 0, 6.283); g.fill(); g.restore();
+                };
+                el(64, 206, 26, 30, 0.95);               // heel
+                el(66, 150, 15, 34, 0.45);               // arch barely touches
+                el(62, 98, 35, 30, 0.95);                // ball
+                for (let t = 0; t < 5; t++) {            // five long toes with claw tips
+                    const f = t / 2 - 1, x = 64 + f * 41, y = 50 + Math.abs(f) * 14;
+                    el(x, y, 8.5 - Math.abs(f) * 1.5, 21, 0.92, f * 0.12); el(x + f * 3, y - 24, 3, 9, 0.85, f * 0.12);
+                }
+                g.globalCompositeOperation = 'destination-out';   // wet, broken edges
+                for (let i = 0; i < 70; i++) { g.fillStyle = 'rgba(0,0,0,' + (0.25 + Math.random() * 0.45) + ')'; g.beginPath(); g.arc(30 + Math.random() * 70, 30 + Math.random() * 215, 0.8 + Math.random() * 3, 0, 6.283); g.fill(); }
+                g.globalCompositeOperation = 'source-over';       // impact spatter
+                for (let i = 0; i < 16; i++) { const an = Math.random() * 6.283, d = 70 + Math.random() * 50; g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(64 + Math.cos(an) * d * 0.8, 128 + Math.sin(an) * d * 1.28, 0.8 + Math.random() * 2.4, 0, 6.283); g.fill(); }
+                const tex = new THREE.CanvasTexture(c); tex.anisotropy = PBRFactory.maxAniso || 4;
+                const geo = new THREE.PlaneGeometry(1, 1), iData = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3);
+                iData.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iData', iData);
+                const mat = new THREE.MeshStandardMaterial({ map: tex, color: 0x7d0c0c, roughness: 0.22, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, envMapIntensity: 1.1 });
+                mat.customProgramCacheKey = () => 'axonBloodPrints';
+                mat.onBeforeCompile = sh => {
+                    // x = age (0..1 over 60 s), y = opacity, z = mirror sign. Blood dries darker + matte, then fades out.
+                    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 iData;\nvarying vec3 vData;')
+                        .replace('#include <uv_vertex>', '#include <uv_vertex>\nvData = iData;\nif (iData.z < 0.0) vUv.x = 1.0 - vUv.x;');
+                    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vData;')
+                        .replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\ndiffuseColor.a *= vData.y * (1.0 - smoothstep(0.7, 1.0, vData.x));\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.035, 0.025), smoothstep(0.0, 0.55, vData.x) * 0.75);')
+                        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.2, 0.88, smoothstep(0.04, 0.5, vData.x));');
+                };
+                const mesh = new THREE.InstancedMesh(geo, mat, N);
+                mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+                mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 5;
+                this.scene.add(mesh);
+                return { N, mesh, iData, birth: new Float32Array(N), a0: new Float32Array(N), sg: new Float32Array(N), head: 0, used: 0, blood: 1, k: null, px: 0, pz: 0, lastPT: 0,
+                         mtx: new THREE.Matrix4(), vx: new THREE.Vector3(), vy: new THREE.Vector3(), vz: new THREE.Vector3(0, 1, 0), tmp: new THREE.Vector3(), dir: new THREE.Vector3() };
+            }
+
+            stampPrint(ankle, side) {
+                const F = this.fp, m = this.monster, v = F.tmp, d = F.dir;
+                ankle.getWorldPosition(v); m.root.getWorldDirection(d);
+                const chase = m.state === 'CHASE';
+                // Stepping through a puddle re-soaks the feet; otherwise the blood slowly runs out along the trail.
+                for (const b of (this.bloodPuddles || [])) if ((b.x - v.x) * (b.x - v.x) + (b.z - v.z) * (b.z - v.z) < (b.r + 0.4) * (b.r + 0.4)) { F.blood = 1; break; }
+                F.blood = Math.max(0.4, F.blood * 0.982);
+                const ang = Math.atan2(d.x, d.z) + (Math.random() - 0.5) * (chase ? 0.5 : 0.28), fx = Math.sin(ang), fz = Math.cos(ang);
+                const len = (chase ? 0.46 : 0.36) * (0.92 + Math.random() * 0.16), wid = 0.17 * (0.92 + Math.random() * 0.16);
+                F.vx.set(-fz * wid, 0, fx * wid); F.vy.set(fx * len, 0, fz * len);
+                F.mtx.makeBasis(F.vx, F.vy, F.vz).setPosition(v.x + fx * 0.08, 0.022, v.z + fz * 0.08);
+                const i = F.head++ % F.N;
+                F.mesh.setMatrixAt(i, F.mtx);
+                F.birth[i] = this.playTime; F.a0[i] = (0.3 + 0.7 * F.blood) * (0.85 + Math.random() * 0.15); F.sg[i] = side;
+                F.used = Math.min(F.N, F.used + 1); F.mesh.count = F.used; F.mesh.visible = true; F.mesh.instanceMatrix.needsUpdate = true;
+            }
+
+            updateFootprints(dt) {
+                const m = this.monster, r = m && m.rig;
+                if (!r || !m.root || !r.leftLeg || !r.leftLeg.ankle || !r.rightLeg || !r.rightLeg.ankle) return;
+                const F = this.fp || (this.fp = this.initFootprints()), now = this.playTime;
+                if (now < F.lastPT - 0.5) { F.used = 0; F.head = 0; F.blood = 1; F.mesh.count = 0; F.mesh.visible = false; }   // new session: wipe the trail
+                F.lastPT = now;
+                const moved = Math.hypot(m.pos.x - F.px, m.pos.z - F.pz); F.px = m.pos.x; F.pz = m.pos.z;
+                // Foot strikes: left plants at gait phase pi/2, right at 3pi/2 (matches the leg animation).
+                const k = Math.floor((m.walkPhase - Math.PI / 2) / Math.PI);
+                if (F.k === null || F.k < k - 4) F.k = k;
+                while (F.k < k) {
+                    F.k++;
+                    if (moved / Math.max(dt, 0.001) > 0.35 && moved < 3 && m.root.visible !== false) {
+                        const rt = ((F.k % 2) + 2) % 2;
+                        this.stampPrint(rt ? r.rightLeg.ankle : r.leftLeg.ankle, rt ? 1 : -1);
+                    }
+                }
+                if (!F.used) return;
+                const a = F.iData.array;
+                for (let i = 0; i < F.used; i++) { const age = (now - F.birth[i]) / 60; a[i * 3] = age; a[i * 3 + 1] = age >= 1 ? 0 : F.a0[i]; a[i * 3 + 2] = F.sg[i]; }
+                F.iData.needsUpdate = true;
             }
 
             spawnCircuitBreaker(gx, gz, rotY, zoneName, rustMat) {
@@ -8929,6 +9411,7 @@
                 if (this.state === 'DEATH_SEQ' || this.state === 'GAMEOVER') return;
                 this.state = 'DEATH_SEQ';
                 this.deathTimer = 0;
+                { const hl = this.player.hidingLocker; if (hl && /locker/i.test(causeText)) { hl.mode = 'ripped'; hl.seq = 0; } }
                 this.player.hidingLocker = null;
                 this.ui.lockerSlats.style.display = 'none';
                 this.ui.breathBox.classList.add('hidden');
@@ -9145,8 +9628,9 @@
                     this.player.yaw = l.lookYaw;
                     this.player.pitch = 0;
                     this.ui.lockerSlats.style.display = 'block';
+                    this.lockerBegin(l, 'enter');
                     this.ui.indHidden.classList.remove('hidden');
-                    this.audio.playMetalBang(l.pos.x, 1.3, l.pos.z, 0.42);
+                    
                     this.audio.setLockerMuffle(true);
                     // Check if Specimen 09 has direct line of sight right as player hides
                     this.monster.sawHide = (this.monster.state === 'CHASE' && this.hasLineOfSight(this.monster.pos, this.player.pos) && this.monster.pos.distanceTo(this.player.pos) < 11.5);
@@ -9155,10 +9639,10 @@
                     this.player.hidingLocker = null;
                     this.player.holdingBreath = false;
                     this.player.pos.set(l.exitPos.x, 0, l.exitPos.z);
-                    this.ui.lockerSlats.style.display = 'none';
+                    this.lockerBegin(l, 'exit');
                     this.ui.indHidden.classList.add('hidden');
                     this.ui.breathBox.classList.add('hidden');
-                    this.audio.playMetalBang(l.pos.x, 1.3, l.pos.z, 0.35);
+                    
                     this.audio.setLockerMuffle(false);
                 }
             }
@@ -10443,9 +10927,11 @@
             // FIXED-TICK SIMULATION + INTERPOLATED RENDERING
             // =================================================================
             updateSimulation(dt, t) {
+                this.updateLockers(dt, t);
                 if (this.state === 'PLAYING') {
                     this.playTime += dt;
                     this.updatePlayer(dt, t);
+                    this.lockerCamBlend(dt);
                     this.updateFlashlightAndGI(dt, t);
                     this.updateLightingAndEvents(dt, t);
                     if (this.quality !== 'PERFORMANCE') {
@@ -10453,6 +10939,7 @@
                         this.updateBloodLens(dt);
                     }
                     this.updateSpecimen09(dt, t);
+                    this.updateFootprints(dt);
                     this.audio.updateListener(this.camera);
 
                     if (t - this.audio.lastAmbient > 8.5 + Math.random() * 7.5) {
