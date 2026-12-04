@@ -3476,7 +3476,1298 @@
         // =====================================================================
         // 5. MAIN NEXT-GEN HORROR ENGINE: AXON TAPE 04 (DLSS 4 EDITION)
         // =====================================================================
-        class AxonTapeGame {
+    
+    // Procedural Hollow Stalker model ported from the supplied SPECIMEN 09 showcase.
+    // Kept in its own scope so its geometry helpers do not collide with the game engine.
+    function createHollowStalkerModel(THREE) {
+
+        const rig = {
+            root: null,
+            pelvis: null,
+            spineLower: null,
+            spineUpper: null,
+            chest: null,
+            neck: null,
+            head: null,
+            jaw: null,
+            tongue: null,
+            leftEye: null,
+            rightEye: null,
+            leftEyelidUpper: null,
+            rightEyelidUpper: null,
+            leftArm: { shoulder: null, upper: null, forearm: null, hand: null, fingers: [] },
+            rightArm: { shoulder: null, upper: null, forearm: null, hand: null, fingers: [] },
+            leftLeg: { hip: null, knee: null, ankle: null },
+            rightLeg: { hip: null, knee: null, ankle: null },
+            salivaStrands: []
+        };
+
+        function hash3(x, y, z) {
+            const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123;
+            return n - Math.floor(n);
+        }
+
+        /**
+         * Smooth value noise in 3D for organic skin, scar, and bone deformation.
+         */
+        function noise3D(x, y, z) {
+            const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+            const fx = x - ix, fy = y - iy, fz = z - iz;
+            const ux = fx * fx * (3.0 - 2.0 * fx);
+            const uy = fy * fy * (3.0 - 2.0 * fy);
+            const uz = fz * fz * (3.0 - 2.0 * fz);
+
+            const n000 = hash3(ix, iy, iz);
+            const n100 = hash3(ix + 1, iy, iz);
+            const n010 = hash3(ix, iy + 1, iz);
+            const n110 = hash3(ix + 1, iy + 1, iz);
+            const n001 = hash3(ix, iy, iz + 1);
+            const n101 = hash3(ix + 1, iy, iz + 1);
+            const n011 = hash3(ix, iy + 1, iz + 1);
+            const n111 = hash3(ix + 1, iy + 1, iz + 1);
+
+            const nx00 = n000 + (n100 - n000) * ux;
+            const nx10 = n010 + (n110 - n010) * ux;
+            const nx01 = n001 + (n101 - n001) * ux;
+            const nx11 = n011 + (n111 - n011) * ux;
+            const nxy0 = nx00 + (nx10 - nx00) * uy;
+            const nxy1 = nx01 + (nx11 - nx01) * uy;
+            return nxy0 + (nxy1 - nxy0) * uz;
+        }
+
+        /**
+         * Fractional Brownian Motion (3 octaves) returning [-1, 1].
+         */
+        function fbm3D(x, y, z) {
+            let val = 0;
+            let amp = 0.5;
+            let freq = 1.0;
+            for (let i = 0; i < 3; i++) {
+                val += (noise3D(x * freq, y * freq, z * freq) * 2.0 - 1.0) * amp;
+                freq *= 2.08;
+                amp *= 0.5;
+            }
+            return val;
+        }
+
+        /**
+         * Smoothstep helper for clean anatomical blending.
+         */
+        function smoothstep(edge0, edge1, x) {
+            const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+            return t * t * (3 - 2 * t);
+        }
+
+        function createMonsterSkinTextures() {
+            const size = 512;
+
+            // --- Albedo / Diffuse Map ---
+            const cDiff = document.createElement('canvas');
+            cDiff.width = cDiff.height = size;
+            const ctxD = cDiff.getContext('2d');
+
+            // Base clammy ash-pale necrotic flesh tone
+            ctxD.fillStyle = '#9e978e';
+            ctxD.fillRect(0, 0, size, size);
+
+            // Layered mottled bruising, pallor, and subterranean grime
+            for (let i = 0; i < 420; i++) {
+                const x = Math.random() * size;
+                const y = Math.random() * size;
+                const r = 14 + Math.random() * 68;
+                const grad = ctxD.createRadialGradient(x, y, 0, x, y, r);
+                const roll = Math.random();
+                if (roll < 0.35) {
+                    // Sickly translucent bruise / hypoxic slate-blue
+                    grad.addColorStop(0, 'rgba(62, 68, 76, 0.14)');
+                    grad.addColorStop(1, 'rgba(62, 68, 76, 0)');
+                } else if (roll < 0.65) {
+                    // Yellowish dead-skin pallor
+                    grad.addColorStop(0, 'rgba(176, 168, 150, 0.16)');
+                    grad.addColorStop(1, 'rgba(176, 168, 150, 0)');
+                } else if (roll < 0.88) {
+                    // Sub-dermal dried blood / necrotic brown-crimson
+                    grad.addColorStop(0, 'rgba(92, 42, 38, 0.12)');
+                    grad.addColorStop(1, 'rgba(92, 42, 38, 0)');
+                } else {
+                    // Grime & damp soot
+                    grad.addColorStop(0, 'rgba(30, 28, 26, 0.18)');
+                    grad.addColorStop(1, 'rgba(30, 28, 26, 0)');
+                }
+                ctxD.fillStyle = grad;
+                ctxD.beginPath();
+                ctxD.arc(x, y, r, 0, Math.PI * 2);
+                ctxD.fill();
+            }
+
+            // Branching translucent sub-dermal veins (dark blue-violet & dark crimson)
+            function drawVein(x, y, angle, len, width, depth, color) {
+                if (depth <= 0 || len < 4) return;
+                ctxD.strokeStyle = color;
+                ctxD.lineWidth = width;
+                ctxD.lineCap = 'round';
+                ctxD.beginPath();
+                ctxD.moveTo(x, y);
+                let cx = x, cy = y, ca = angle;
+                const steps = 6;
+                for (let s = 0; s < steps; s++) {
+                    ca += (Math.random() - 0.5) * 0.55;
+                    cx += Math.cos(ca) * (len / steps);
+                    cy += Math.sin(ca) * (len / steps);
+                    ctxD.lineTo(cx, cy);
+                }
+                ctxD.stroke();
+                if (Math.random() < 0.72) {
+                    drawVein(cx, cy, ca + (Math.random() - 0.5) * 1.0, len * 0.72, width * 0.68, depth - 1, color);
+                }
+                if (Math.random() < 0.45) {
+                    drawVein(cx, cy, ca - (Math.random() - 0.5) * 1.1, len * 0.6, width * 0.6, depth - 1, color);
+                }
+            }
+
+            for (let v = 0; v < 48; v++) {
+                const col = Math.random() < 0.7 ? 'rgba(42, 48, 66, 0.24)' : 'rgba(90, 30, 34, 0.22)';
+                drawVein(Math.random() * size, Math.random() * size, Math.random() * Math.PI * 2, 32 + Math.random() * 48, 1.1 + Math.random() * 1.5, 4, col);
+            }
+
+            // Fine skin scars & stretched tissue striations
+            for (let s = 0; s < 55; s++) {
+                ctxD.strokeStyle = Math.random() < 0.5 ? 'rgba(58, 22, 22, 0.22)' : 'rgba(205, 196, 185, 0.14)';
+                ctxD.lineWidth = 0.6 + Math.random() * 1.2;
+                const sx = Math.random() * size;
+                const sy = Math.random() * size;
+                const ang = Math.random() * Math.PI * 2;
+                const l = 12 + Math.random() * 34;
+                ctxD.beginPath();
+                ctxD.moveTo(sx, sy);
+                ctxD.quadraticCurveTo(sx + Math.cos(ang + 0.3) * l * 0.5, sy + Math.sin(ang + 0.3) * l * 0.5, sx + Math.cos(ang) * l, sy + Math.sin(ang) * l);
+                ctxD.stroke();
+            }
+
+            // --- Bump Map (Pores, Wrinkles, Veins, Scars) ---
+            const cBump = document.createElement('canvas');
+            cBump.width = cBump.height = size;
+            const ctxB = cBump.getContext('2d');
+            ctxB.fillStyle = '#808080';
+            ctxB.fillRect(0, 0, size, size);
+
+            // Micro-pore skin grain
+            const imgData = ctxB.getImageData(0, 0, size, size);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+                const p = 128 + (Math.random() - 0.5) * 44;
+                d[i] = d[i + 1] = d[i + 2] = p;
+                d[i + 3] = 255;
+            }
+            ctxB.putImageData(imgData, 0, 0);
+
+            // Organic skin wrinkles & raised sinew lines
+            for (let w = 0; w < 180; w++) {
+                const wx = Math.random() * size;
+                const wy = Math.random() * size;
+                const len = 18 + Math.random() * 55;
+                const ang = (Math.random() - 0.5) * 0.7;
+                ctxB.strokeStyle = Math.random() < 0.5 ? 'rgba(25,25,25,0.28)' : 'rgba(225,225,225,0.24)';
+                ctxB.lineWidth = 0.8 + Math.random() * 2.2;
+                ctxB.beginPath();
+                ctxB.moveTo(wx, wy);
+                ctxB.bezierCurveTo(
+                    wx + Math.cos(ang) * len * 0.33, wy + (Math.random() - 0.5) * 10,
+                    wx + Math.cos(ang) * len * 0.66, wy + (Math.random() - 0.5) * 10,
+                    wx + Math.cos(ang) * len, wy + Math.sin(ang) * len
+                );
+                ctxB.stroke();
+            }
+
+            // --- Roughness Map (Clammy sweat & wet sheen vs dry papery patches) ---
+            const cRough = document.createElement('canvas');
+            cRough.width = cRough.height = size;
+            const ctxR = cRough.getContext('2d');
+            ctxR.fillStyle = '#929292'; // Medium-matte base
+            ctxR.fillRect(0, 0, size, size);
+
+            for (let i = 0; i < 240; i++) {
+                const x = Math.random() * size;
+                const y = Math.random() * size;
+                const r = 16 + Math.random() * 64;
+                const grad = ctxR.createRadialGradient(x, y, 0, x, y, r);
+                if (Math.random() < 0.55) {
+                    // Glossy clammy damp patch (darker = smoother/wetter)
+                    grad.addColorStop(0, 'rgba(36, 36, 36, 0.45)');
+                    grad.addColorStop(1, 'rgba(36, 36, 36, 0)');
+                } else {
+                    // Dry flaky patch (brighter = rougher)
+                    grad.addColorStop(0, 'rgba(215, 215, 215, 0.35)');
+                    grad.addColorStop(1, 'rgba(215, 215, 215, 0)');
+                }
+                ctxR.fillStyle = grad;
+                ctxR.beginPath();
+                ctxR.arc(x, y, r, 0, Math.PI * 2);
+                ctxR.fill();
+            }
+
+            const diffTex = new THREE.CanvasTexture(cDiff);
+            const bumpTex = new THREE.CanvasTexture(cBump);
+            const roughTex = new THREE.CanvasTexture(cRough);
+
+            [diffTex, bumpTex, roughTex].forEach(t => {
+                t.wrapS = t.wrapT = THREE.RepeatWrapping;
+                t.repeat.set(2, 2);
+            });
+            diffTex.encoding = THREE.sRGBEncoding;
+
+            return { diffTex, bumpTex, roughTex };
+        }
+
+        function createEyeTexture() {
+            const size = 256;
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            // Sickly yellowed pale sclera
+            ctx.fillStyle = '#c8c0ad';
+            ctx.fillRect(0, 0, size, size);
+
+            // Dark bloodshot edges & broken capillaries
+            const edgeGrad = ctx.createRadialGradient(size / 2, size / 2, size * 0.14, size / 2, size / 2, size * 0.52);
+            edgeGrad.addColorStop(0, 'rgba(130, 20, 20, 0)');
+            edgeGrad.addColorStop(0.65, 'rgba(100, 18, 18, 0.35)');
+            edgeGrad.addColorStop(1, 'rgba(35, 8, 8, 0.92)');
+            ctx.fillStyle = edgeGrad;
+            ctx.fillRect(0, 0, size, size);
+
+            // Capillaries radiating inward from sclera edge
+            for (let i = 0; i < 42; i++) {
+                const a = (i / 42) * Math.PI * 2 + Math.random() * 0.2;
+                ctx.strokeStyle = 'rgba(145, 22, 22, 0.55)';
+                ctx.lineWidth = 0.7 + Math.random() * 1.1;
+                ctx.beginPath();
+                let r = size * 0.5;
+                let ca = a;
+                ctx.moveTo(size / 2 + Math.cos(ca) * r, size / 2 + Math.sin(ca) * r);
+                for (let s = 0; s < 5; s++) {
+                    r -= size * 0.065;
+                    ca += (Math.random() - 0.5) * 0.16;
+                    ctx.lineTo(size / 2 + Math.cos(ca) * r, size / 2 + Math.sin(ca) * r);
+                }
+                ctx.stroke();
+            }
+
+            // Dark limbal ring around iris
+            const cx = size / 2, cy = size / 2;
+            const irisR = size * 0.185;
+            const irisGrad = ctx.createRadialGradient(cx, cy, irisR * 0.18, cx, cy, irisR);
+            irisGrad.addColorStop(0, '#070606');
+            irisGrad.addColorStop(0.28, '#161412');
+            irisGrad.addColorStop(0.36, '#b8a982'); // Uncanny pale amber-milky iris
+            irisGrad.addColorStop(0.75, '#6b6757');
+            irisGrad.addColorStop(0.92, '#1f201d');
+            irisGrad.addColorStop(1, 'rgba(20, 16, 16, 0)');
+
+            ctx.fillStyle = irisGrad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, irisR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Fibrous iris striations
+            for (let i = 0; i < 60; i++) {
+                const a = (i / 60) * Math.PI * 2;
+                ctx.strokeStyle = i % 2 === 0 ? 'rgba(230, 220, 185, 0.32)' : 'rgba(20, 18, 15, 0.4)';
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.moveTo(cx + Math.cos(a) * (irisR * 0.34), cy + Math.sin(a) * (irisR * 0.34));
+                ctx.lineTo(cx + Math.cos(a) * (irisR * 0.88), cy + Math.sin(a) * (irisR * 0.88));
+                ctx.stroke();
+            }
+
+            // Small unsettling pinpoint pupil
+            ctx.fillStyle = '#030303';
+            ctx.beginPath();
+            ctx.arc(cx, cy, irisR * 0.28, 0, Math.PI * 2);
+            ctx.fill();
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        function buildSculptedCraniumGeometry() {
+            const geo = new THREE.SphereGeometry(0.165, 72, 56);
+            const pos = geo.attributes.position;
+            const colors = new Float32Array(pos.count * 3);
+            const v = new THREE.Vector3();
+
+            for (let i = 0; i < pos.count; i++) {
+                v.fromBufferAttribute(pos, i);
+
+                // Normalize into local head space roughly in [-1, 1]
+                let nx = v.x / 0.165;
+                let ny = v.y / 0.165;
+                let nz = v.z / 0.165;
+
+                // Base cranial proportions: elongated gaunt skull
+                let x = nx * 0.132;
+                let y = ny * 0.195;
+                let z = nz * 0.158;
+
+                // Occipital / back skull fullness & slightly pinched temples
+                if (nz < 0.0 && ny > -0.1) {
+                    z -= 0.015 * smoothstep(0.0, -0.8, nz) * smoothstep(-0.2, 0.5, ny);
+                }
+
+                // Taper lower face toward maxilla / upper jaw
+                if (ny < 0.05) {
+                    const t = smoothstep(0.05, -0.95, ny);
+                    x *= (1.0 - 0.34 * t);
+                    // Carve underside of cranium open for the separate articulated jaw
+                    if (nz > -0.15 && ny < -0.45) {
+                        const cut = smoothstep(-0.45, -0.92, ny);
+                        y += cut * 0.045;
+                        z -= cut * 0.025;
+                    }
+                }
+
+                // Default vertex AO tint (slightly pale flesh)
+                let cr = 1.0, cg = 0.98, cb = 0.96;
+
+                // 1. Heavy jutting brow ridge (supraorbital torus)
+                if (nz > 0.25) {
+                    const browY = Math.exp(-Math.pow((ny - 0.26) / 0.14, 2));
+                    const browX = smoothstep(0.88, 0.18, Math.abs(nx));
+                    const browPush = browY * browX * smoothstep(0.25, 0.75, nz);
+                    z += browPush * 0.024;
+                    // Deep vertical glabella frown crease between eyes
+                    const glabella = Math.exp(-Math.pow(nx / 0.1, 2)) * browY * smoothstep(0.4, 0.9, nz);
+                    z -= glabella * 0.012;
+                    cr -= glabella * 0.25; cg -= glabella * 0.28; cb -= glabella * 0.28;
+                }
+
+                // 2. Deeply excavated orbital eye sockets
+                if (nz > 0.2) {
+                    const eyeDistL = Math.hypot((nx + 0.31) / 0.23, (ny - 0.06) / 0.18);
+                    const eyeDistR = Math.hypot((nx - 0.31) / 0.23, (ny - 0.06) / 0.18);
+                    const eyeMask = Math.max(
+                        Math.exp(-eyeDistL * eyeDistL * 2.1),
+                        Math.exp(-eyeDistR * eyeDistR * 2.1)
+                    ) * smoothstep(0.2, 0.65, nz);
+
+                    z -= eyeMask * 0.052;
+                    // Dark necrotic bruising & cavity AO inside sockets
+                    cr *= (1.0 - eyeMask * 0.74);
+                    cg *= (1.0 - eyeMask * 0.80);
+                    cb *= (1.0 - eyeMask * 0.76);
+                }
+
+                // 3. Razor-sharp gaunt cheekbones (zygomatic arches)
+                const cheekL = Math.exp(-Math.pow((nx + 0.52) / 0.22, 2) - Math.pow((ny + 0.12) / 0.16, 2));
+                const cheekR = Math.exp(-Math.pow((nx - 0.52) / 0.22, 2) - Math.pow((ny + 0.12) / 0.16, 2));
+                const cheekBone = Math.max(cheekL, cheekR) * smoothstep(-0.1, 0.6, nz);
+                x += Math.sign(nx) * cheekBone * 0.020;
+                z += cheekBone * 0.016;
+
+                // 4. Starved sunken cheeks (buccal hollows)
+                const hollowL = Math.exp(-Math.pow((nx + 0.42) / 0.22, 2) - Math.pow((ny + 0.40) / 0.22, 2));
+                const hollowR = Math.exp(-Math.pow((nx - 0.42) / 0.22, 2) - Math.pow((ny + 0.40) / 0.22, 2));
+                const hollow = Math.max(hollowL, hollowR) * smoothstep(0.0, 0.65, nz);
+                x -= Math.sign(nx) * hollow * 0.024;
+                z -= hollow * 0.018;
+                cr *= (1.0 - hollow * 0.32);
+                cg *= (1.0 - hollow * 0.35);
+                cb *= (1.0 - hollow * 0.32);
+
+                // 5. Sunken temples on upper sides
+                const temple = Math.exp(-Math.pow((Math.abs(nx) - 0.78) / 0.2, 2) - Math.pow((ny - 0.25) / 0.25, 2)) * smoothstep(-0.1, 0.5, nz);
+                x -= Math.sign(nx) * temple * 0.012;
+                cr *= (1.0 - temple * 0.2); cg *= (1.0 - temple * 0.22); cb *= (1.0 - temple * 0.18);
+
+                // 6. Gaunt skeletal nasal bridge & dark recessed slit nostrils
+                if (nz > 0.45) {
+                    const noseBridge = Math.exp(-Math.pow(nx / 0.10, 2) - Math.pow((ny + 0.06) / 0.16, 2)) * smoothstep(0.45, 0.9, nz);
+                    z += noseBridge * 0.022;
+
+                    // Dark decayed nasal slits
+                    const nostrilL = Math.exp(-Math.pow((nx + 0.068) / 0.045, 2) - Math.pow((ny + 0.22) / 0.065, 2));
+                    const nostrilR = Math.exp(-Math.pow((nx - 0.068) / 0.045, 2) - Math.pow((ny + 0.22) / 0.065, 2));
+                    const nostrils = Math.max(nostrilL, nostrilR) * smoothstep(0.55, 0.92, nz);
+                    z -= nostrils * 0.032;
+                    cr *= (1.0 - nostrils * 0.85);
+                    cg *= (1.0 - nostrils * 0.88);
+                    cb *= (1.0 - nostrils * 0.88);
+                }
+
+                // 7. Snarling upper maxilla / stretched retracted upper lip
+                if (nz > 0.35 && ny < -0.25 && ny > -0.68) {
+                    const lipCurve = Math.exp(-Math.pow((ny + 0.44) / 0.12, 2)) * smoothstep(0.55, 0.0, Math.abs(nx));
+                    z += lipCurve * 0.022;
+                    // Subtle dark red dried blood staining around mouth margin
+                    const stain = lipCurve * smoothstep(0.45, 0.85, nz);
+                    cr = Math.min(1, cr * (1.0 - stain * 0.15));
+                    cg *= (1.0 - stain * 0.48);
+                    cb *= (1.0 - stain * 0.50);
+                }
+
+                // 8. Organic micro-asymmetry, forehead furrows, and scarred skin noise
+                const nVal = fbm3D(x * 24.0 + 3.1, y * 24.0 - 1.7, z * 24.0 + 5.2);
+                const len = Math.hypot(x, y, z) || 1;
+                const disp = nVal * 0.0045;
+                x += (x / len) * disp;
+                y += (y / len) * disp;
+                z += (z / len) * disp;
+
+                // Subtle eerie cranial asymmetry
+                x += Math.sin(ny * 3.5) * 0.0025;
+
+                pos.setXYZ(i, x, y, z);
+                colors[i * 3] = Math.max(0.05, cr);
+                colors[i * 3 + 1] = Math.max(0.04, cg);
+                colors[i * 3 + 2] = Math.max(0.04, cb);
+            }
+
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        /**
+         * Sculpts an articulated, emaciated humanoid lower jaw (mandible) that can unhinge unnaturally wide.
+         */
+        function buildSculptedJawGeometry() {
+            const geo = new THREE.SphereGeometry(0.115, 44, 32);
+            const pos = geo.attributes.position;
+            const colors = new Float32Array(pos.count * 3);
+            const v = new THREE.Vector3();
+
+            for (let i = 0; i < pos.count; i++) {
+                v.fromBufferAttribute(pos, i);
+                const nx = v.x / 0.115;
+                const ny = v.y / 0.115;
+                const nz = v.z / 0.115;
+
+                // Shape into U-curved bony mandible with gaunt jutting chin
+                let x = nx * 0.088;
+                let y = ny * 0.072;
+                let z = nz * 0.118;
+
+                // Narrow sharply toward chin
+                if (nz > 0) {
+                    x *= (1.0 - 0.42 * smoothstep(0.0, 1.0, nz));
+                }
+
+                // Carve top inner mouth cavity downward so tongue & lower teeth sit cleanly inside
+                if (ny > 0.15 && Math.abs(nx) < 0.72 && nz > -0.3 && nz < 0.78) {
+                    const inner = smoothstep(0.72, 0.2, Math.abs(nx)) * smoothstep(0.15, 0.7, ny);
+                    y -= inner * 0.055;
+                }
+
+                // Jutting bony chin tip
+                if (nz > 0.5 && ny < 0.1) {
+                    const chin = smoothstep(0.5, 0.98, nz) * smoothstep(0.2, -0.6, ny);
+                    z += chin * 0.018;
+                    y -= chin * 0.016;
+                }
+
+                // Organic skin & bone noise
+                const n = fbm3D(x * 32, y * 32, z * 32) * 0.003;
+                x += n; y += n; z += n;
+
+                // Dark crimson staining along lip/mouth rim and dark shadow under jaw
+                let cr = 0.95, cg = 0.92, cb = 0.90;
+                if (ny > 0.2) {
+                    const mouthTint = smoothstep(0.2, 0.8, ny);
+                    cr *= (1.0 - mouthTint * 0.25);
+                    cg *= (1.0 - mouthTint * 0.62);
+                    cb *= (1.0 - mouthTint * 0.65);
+                }
+                if (ny < -0.3) {
+                    const underAO = smoothstep(-0.3, -0.95, ny);
+                    cr *= (1.0 - underAO * 0.45);
+                    cg *= (1.0 - underAO * 0.48);
+                    cb *= (1.0 - underAO * 0.46);
+                }
+
+                pos.setXYZ(i, x, y, z);
+                colors[i * 3] = Math.max(0.08, cr);
+                colors[i * 3 + 1] = Math.max(0.05, cg);
+                colors[i * 3 + 2] = Math.max(0.05, cb);
+            }
+
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        /**
+         * Sculpts an emaciated, anatomically detailed humanoid torso featuring
+         * 7 protruding rib pairs, sunken stomach, clavicles, dorsal spine furrow, and scapulae.
+         */
+        function buildSculptedTorsoGeometry() {
+            const height = 0.72;
+            const geo = new THREE.CylinderGeometry(0.18, 0.13, height, 68, 64, false);
+            const pos = geo.attributes.position;
+            const colors = new Float32Array(pos.count * 3);
+            const v = new THREE.Vector3();
+
+            for (let i = 0; i < pos.count; i++) {
+                v.fromBufferAttribute(pos, i);
+                // Normalized height u in [0 (waist/pelvis), 1 (shoulders/neck base)]
+                const u = (v.y + height * 0.5) / height;
+                const angle = Math.atan2(v.x, v.z); // 0 = front (+z), PI = back (-z)
+                const cosA = Math.cos(angle);
+                const sinA = Math.sin(angle);
+                const absSinA = Math.abs(sinA);
+
+                // Base cross-section radii (wider X shoulders, flatter Z depth)
+                let rx = 0.145;
+                let rz = 0.112;
+
+                // Torso silhouette curve: narrow starving waist, flared ribcage, broad gaunt shoulders
+                const waistPinch = Math.exp(-Math.pow((u - 0.24) / 0.20, 2));
+                const chestFlare = Math.exp(-Math.pow((u - 0.68) / 0.24, 2));
+                const shoulderBroad = smoothstep(0.68, 0.94, u) * smoothstep(1.02, 0.91, u);
+                const neckTaper = smoothstep(0.88, 1.0, u);
+
+                rx = 0.138 - waistPinch * 0.036 + chestFlare * 0.048 + shoulderBroad * 0.058 - neckTaper * 0.12;
+                rz = 0.105 - waistPinch * 0.032 + chestFlare * 0.034 - neckTaper * 0.065;
+
+                // Softly round off bottom cap
+                const bottomCap = smoothstep(0.08, 0.0, u);
+                rx *= (1.0 - bottomCap * 0.35);
+                rz *= (1.0 - bottomCap * 0.35);
+
+                let cr = 0.96, cg = 0.94, cb = 0.91;
+
+                // 1. Protruding gaunt ribcage (7 curved rib pairs)
+                if (u > 0.32 && u < 0.84) {
+                    const ribZone = smoothstep(0.32, 0.42, u) * smoothstep(0.86, 0.74, u);
+                    // Ribs slope slightly downward from back to front
+                    const ribPhase = (u * 7.2 + cosA * 0.22) * Math.PI * 2;
+                    const ribWave = Math.sin(ribPhase);
+                    // Exclude center sternum line and dorsal spine furrow
+                    const sideMask = smoothstep(0.12, 0.42, absSinA) * smoothstep(-0.85, -0.35, cosA);
+                    const ribDisp = ribWave * 0.0115 * ribZone * sideMask;
+                    rx += ribDisp;
+                    rz += ribDisp * 0.85;
+
+                    // Darken recessed valleys between ribs for extreme realism
+                    if (ribWave < 0) {
+                        const valley = -ribWave * ribZone * sideMask;
+                        cr *= (1.0 - valley * 0.38);
+                        cg *= (1.0 - valley * 0.42);
+                        cb *= (1.0 - valley * 0.38);
+                    }
+                }
+
+                // 2. Sunken solar plexus & starved concave abdomen (front)
+                if (cosA > 0.2 && u > 0.08 && u < 0.56) {
+                    const frontMask = smoothstep(0.2, 0.88, cosA);
+                    const stomachHollow = Math.exp(-Math.pow((u - 0.30) / 0.16, 2)) * frontMask;
+                    rz -= stomachHollow * 0.042;
+                    cr *= (1.0 - stomachHollow * 0.40);
+                    cg *= (1.0 - stomachHollow * 0.44);
+                    cb *= (1.0 - stomachHollow * 0.42);
+                }
+
+                // 3. Protruding sternum & bony collarbones (clavicles)
+                if (cosA > 0.35) {
+                    const sternum = Math.exp(-Math.pow(sinA / 0.16, 2)) * smoothstep(0.48, 0.65, u) * smoothstep(0.92, 0.82, u);
+                    rz += sternum * 0.010;
+
+                    // Clavicles running outward from neck base
+                    const clavU = 0.87 - absSinA * 0.04;
+                    const clavicle = Math.exp(-Math.pow((u - clavU) / 0.028, 2)) * smoothstep(0.08, 0.25, absSinA) * smoothstep(0.95, 0.6, absSinA);
+                    rz += clavicle * 0.017;
+                    // Deep supraclavicular hollow right above collarbones
+                    const clavHollow = Math.exp(-Math.pow((u - (clavU + 0.045)) / 0.032, 2)) * smoothstep(0.1, 0.3, absSinA) * smoothstep(0.9, 0.5, absSinA);
+                    rz -= clavHollow * 0.018;
+                    cr *= (1.0 - clavHollow * 0.45); cg *= (1.0 - clavHollow * 0.48); cb *= (1.0 - clavHollow * 0.45);
+                }
+
+                // 4. Deep dorsal spine furrow & jutting bony scapulae (back)
+                if (cosA < -0.25) {
+                    const backMask = smoothstep(-0.25, -0.85, cosA);
+                    // Central spinal trench
+                    const spineFurrow = Math.exp(-Math.pow(sinA / 0.14, 2)) * backMask * smoothstep(0.05, 0.2, u) * smoothstep(0.96, 0.85, u);
+                    rz -= spineFurrow * 0.022;
+                    cr *= (1.0 - spineFurrow * 0.45); cg *= (1.0 - spineFurrow * 0.48); cb *= (1.0 - spineFurrow * 0.46);
+
+                    // Sharp protruding wing-like shoulder blades (scapulae)
+                    const scapMask = Math.exp(-Math.pow((absSinA - 0.42) / 0.18, 2) - Math.pow((u - 0.74) / 0.12, 2)) * backMask;
+                    rz += scapMask * 0.026;
+                }
+
+                // 5. Hunched kyphotic upper-back posture curve
+                const hunchZ = Math.sin(u * Math.PI) * -0.025 + smoothstep(0.5, 1.0, u) * 0.042;
+
+                // Compute final vertex coordinates + organic micro-noise
+                let x = sinA * rx;
+                let z = cosA * rz + hunchZ;
+                let y = v.y;
+
+                const n = fbm3D(x * 16 + 1.2, y * 16 - 0.8, z * 16 + 2.4) * 0.0055;
+                x += sinA * n;
+                z += cosA * n;
+
+                // Subtle grime / bruised necrosis near lower abdomen & armpits
+                const grime = smoothstep(0.18, 0.0, u) * 0.25;
+                cr *= (1.0 - grime);
+                cg *= (1.0 - grime * 1.15);
+                cb *= (1.0 - grime * 1.15);
+
+                pos.setXYZ(i, x, y, z);
+                colors[i * 3] = Math.max(0.06, cr);
+                colors[i * 3 + 1] = Math.max(0.05, cg);
+                colors[i * 3 + 2] = Math.max(0.05, cb);
+            }
+
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        /**
+         * Creates an organically sculpted, knobby-jointed limb segment (arm, forearm, thigh, shin, finger)
+         * with stretched tendons, bone contour bowing, and joint AO shading.
+         */
+        function createOrganicLimbGeometry(length, rTop, rMid, rBot, opts = {}) {
+            const radialSegs = opts.radialSegs || 22;
+            const heightSegs = opts.heightSegs || 24;
+            const bowX = opts.bowX || 0;
+            const bowZ = opts.bowZ || 0;
+            const knobTop = opts.knobTop !== undefined ? opts.knobTop : 1.12;
+            const knobBot = opts.knobBot !== undefined ? opts.knobBot : 1.10;
+            const veinAmp = opts.veinAmp !== undefined ? opts.veinAmp : 0.003;
+            const darkTip = opts.darkTip || false;
+
+            const geo = new THREE.CylinderGeometry(1, 1, length, radialSegs, heightSegs, false);
+            // Shift origin to top joint (y = 0 at top, y = -length at bottom)
+            geo.translate(0, -length * 0.5, 0);
+
+            const pos = geo.attributes.position;
+            const colors = new Float32Array(pos.count * 3);
+            const v = new THREE.Vector3();
+
+            for (let i = 0; i < pos.count; i++) {
+                v.fromBufferAttribute(pos, i);
+                // t = 0 at top joint, t = 1 at bottom joint
+                const t = Math.max(0, Math.min(1, -v.y / length));
+                const angle = Math.atan2(v.x, v.z);
+
+                // Smooth quadratic radius interpolation + knobby joint bulges
+                let r;
+                if (t < 0.5) {
+                    const lt = t * 2;
+                    r = rTop * (1 - lt) + rMid * lt;
+                } else {
+                    const lt = (t - 0.5) * 2;
+                    r = rMid * (1 - lt) + rBot * lt;
+                }
+
+                // Bony joint flares at top and bottom ends
+                const topBulb = Math.exp(-Math.pow((t - 0.06) / 0.08, 2));
+                const botBulb = Math.exp(-Math.pow((t - 0.94) / 0.08, 2));
+                r *= (1.0 + topBulb * (knobTop - 1.0) + botBulb * (knobBot - 1.0));
+
+                // Subtle wasted-muscle / tendon ridges running lengthwise
+                const tendonRidge = Math.cos(angle * 3.0 + t * 1.4) * veinAmp * Math.sin(t * Math.PI);
+                const noiseVal = fbm3D(Math.sin(angle) * 2.5, t * 8.0, Math.cos(angle) * 2.5) * veinAmp;
+                r += tendonRidge + noiseVal;
+
+                // Slight organic bone curvature
+                const curve = Math.sin(t * Math.PI);
+                const x = Math.sin(angle) * r + bowX * curve;
+                const z = Math.cos(angle) * r + bowZ * curve;
+
+                // Vertex color shading: bruised joints & darkened bloodstained extremities
+                let cr = 0.95, cg = 0.93, cb = 0.90;
+                const jointShade = (topBulb + botBulb) * 0.22;
+                cr *= (1.0 - jointShade);
+                cg *= (1.0 - jointShade * 1.15);
+                cb *= (1.0 - jointShade * 1.1);
+
+                if (darkTip) {
+                    const stain = smoothstep(0.55, 1.0, t);
+                    cr *= (1.0 - stain * 0.42);
+                    cg *= (1.0 - stain * 0.68);
+                    cb *= (1.0 - stain * 0.68);
+                }
+
+                pos.setXYZ(i, x, v.y, z);
+                colors[i * 3] = Math.max(0.08, cr);
+                colors[i * 3 + 1] = Math.max(0.05, cg);
+                colors[i * 3 + 2] = Math.max(0.05, cb);
+            }
+
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        function buildMonster() {
+            const skinTex = createMonsterSkinTextures();
+            const eyeTex = createEyeTexture();
+
+            // Primary realistic necrotic skin material
+            const skinMat = new THREE.MeshPhysicalMaterial({
+                map: skinTex.diffTex,
+                bumpMap: skinTex.bumpTex,
+                bumpScale: 0.014,
+                roughnessMap: skinTex.roughTex,
+                roughness: 0.72,
+                metalness: 0.04,
+                clearcoat: 0.22,
+                clearcoatRoughness: 0.48,
+                vertexColors: true
+            });
+
+            // Wet crimson exposed gums, tongue & inner throat material
+            const wetFleshMat = new THREE.MeshPhysicalMaterial({
+                color: 0x4b1012,
+                roughness: 0.14,
+                metalness: 0.04,
+                clearcoat: 0.92,
+                clearcoatRoughness: 0.12,
+                bumpMap: skinTex.bumpTex,
+                bumpScale: 0.008
+            });
+
+            // Yellowed stained bone & crooked teeth material
+            const toothMat = new THREE.MeshStandardMaterial({
+                color: 0xcfc29c,
+                roughness: 0.26,
+                metalness: 0.05,
+                bumpMap: skinTex.bumpTex,
+                bumpScale: 0.003
+            });
+
+            // Dark blood-caked jagged claw/nail material
+            const clawMat = new THREE.MeshStandardMaterial({
+                color: 0x241918,
+                roughness: 0.28,
+                metalness: 0.12
+            });
+
+            // Bloodshot realistic eyeball + glossy wet cornea
+            const eyeMat = new THREE.MeshPhysicalMaterial({
+                map: eyeTex,
+                roughness: 0.05,
+                metalness: 0.02,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.04,
+                emissive: new THREE.Color(0x1a150b),
+                emissiveIntensity: 0.35 // Subtle eerie eyeshine in near-total darkness
+            });
+
+            // Translucent glistening saliva strand material
+            const salivaMat = new THREE.MeshPhysicalMaterial({
+                color: 0xdbe3e6,
+                roughness: 0.04,
+                metalness: 0.0,
+                transparent: true,
+                opacity: 0.48,
+                clearcoat: 1.0
+            });
+
+            // Wispy ragged dead hair material
+            const hairMat = new THREE.MeshStandardMaterial({
+                color: 0x11100f,
+                roughness: 0.85,
+                metalness: 0.05,
+                side: THREE.DoubleSide
+            });
+
+            // Root container placed on floor (y = 0)
+            const root = new THREE.Group();
+            rig.root = root;
+
+            // ---------------------------------------------------------------------
+            // A. PELVIS & HIPS (Height ~1.08m — tall uncanny 2.15m humanoid)
+            // ---------------------------------------------------------------------
+            const pelvis = new THREE.Group();
+            pelvis.position.set(0, 1.08, 0);
+            root.add(pelvis);
+            rig.pelvis = pelvis;
+
+            const pelvisGeo = new THREE.SphereGeometry(0.145, 32, 24);
+            pelvisGeo.scale(1.12, 0.78, 0.82);
+            // Sculpt gaunt hip-bone (iliac crest) ridges
+            const pPos = pelvisGeo.attributes.position;
+            const pCol = new Float32Array(pPos.count * 3);
+            for (let i = 0; i < pPos.count; i++) {
+                const vx = pPos.getX(i), vy = pPos.getY(i), vz = pPos.getZ(i);
+                const crest = Math.exp(-Math.pow((Math.abs(vx) - 0.12) / 0.04, 2) - Math.pow((vy - 0.04) / 0.045, 2));
+                pPos.setXYZ(i, vx + Math.sign(vx) * crest * 0.022, vy, vz + crest * 0.012);
+                const shade = 0.78 + Math.min(0.2, vy * 1.4);
+                pCol[i * 3] = shade; pCol[i * 3 + 1] = shade * 0.94; pCol[i * 3 + 2] = shade * 0.90;
+            }
+            pelvisGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+            pelvisGeo.computeVertexNormals();
+            const pelvisMesh = new THREE.Mesh(pelvisGeo, skinMat);
+            pelvisMesh.castShadow = true;
+            pelvisMesh.receiveShadow = true;
+            pelvis.add(pelvisMesh);
+
+            // ---------------------------------------------------------------------
+            // B. SPINE, EMACIATED TORSO, PROTRUDING VERTEBRAE & TENDONS
+            // ---------------------------------------------------------------------
+            const spineLower = new THREE.Group();
+            spineLower.position.set(0, 0.07, -0.01);
+            pelvis.add(spineLower);
+            rig.spineLower = spineLower;
+
+            const chest = new THREE.Group();
+            chest.position.set(0, 0.34, 0.01);
+            spineLower.add(chest);
+            rig.chest = chest;
+
+            const torsoMesh = new THREE.Mesh(buildSculptedTorsoGeometry(), skinMat);
+            torsoMesh.castShadow = true;
+            torsoMesh.receiveShadow = true;
+            chest.add(torsoMesh);
+
+            // Individual protruding dorsal vertebrae running along the back spine
+            const vertebraGeo = new THREE.SphereGeometry(0.019, 12, 10);
+            vertebraGeo.scale(0.65, 0.9, 1.35);
+            const vColors = new Float32Array(vertebraGeo.attributes.position.count * 3).fill(0.86);
+            vertebraGeo.setAttribute('color', new THREE.BufferAttribute(vColors, 3));
+
+            for (let vIdx = 0; vIdx < 13; vIdx++) {
+                const t = vIdx / 12;
+                const vert = new THREE.Mesh(vertebraGeo, skinMat);
+                const yPos = -0.32 + t * 0.64;
+                const zPos = -0.095 - Math.sin(t * Math.PI) * 0.042 + (t > 0.65 ? (t - 0.65) * 0.08 : 0);
+                vert.position.set(0, yPos, zPos);
+                vert.rotation.x = 0.25 + t * 0.3;
+                const s = 0.72 + Math.sin(t * Math.PI) * 0.45;
+                vert.scale.set(s, s, s);
+                vert.castShadow = true;
+                chest.add(vert);
+            }
+
+            // ---------------------------------------------------------------------
+            // C. ELONGATED CORDED NECK & TENSE SINEW TENDONS
+            // ---------------------------------------------------------------------
+            const neck = new THREE.Group();
+            neck.position.set(0, 0.34, 0.042);
+            chest.add(neck);
+            rig.neck = neck;
+
+            const neckMesh = new THREE.Mesh(
+                createOrganicLimbGeometry(0.22, 0.052, 0.044, 0.062, {
+                    bowZ: 0.014, knobTop: 1.0, knobBot: 1.15, veinAmp: 0.004
+                }),
+                skinMat
+            );
+            // Flip so it grows upward from base
+            neckMesh.position.y = 0.20;
+            neckMesh.castShadow = true;
+            neckMesh.receiveShadow = true;
+            neck.add(neckMesh);
+
+            // Sternocleidomastoid taut neck tendons stretching from behind ears to sternum
+            [-1, 1].forEach(side => {
+                const curve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(side * 0.048, 0.19, -0.015),
+                    new THREE.Vector3(side * 0.044, 0.10, 0.028),
+                    new THREE.Vector3(side * 0.018, -0.02, 0.055)
+                ]);
+                const tendonGeo = new THREE.TubeGeometry(curve, 14, 0.0095, 8, false);
+                const tCol = new Float32Array(tendonGeo.attributes.position.count * 3).fill(0.88);
+                tendonGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3));
+                const tendon = new THREE.Mesh(tendonGeo, skinMat);
+                tendon.castShadow = true;
+                neck.add(tendon);
+            });
+
+            // ---------------------------------------------------------------------
+            // D. TERRIFYING SCULPTED HEAD, EYES, UNHINGING JAW, TEETH & SALIVA
+            // ---------------------------------------------------------------------
+            const head = new THREE.Group();
+            head.position.set(0, 0.21, 0.032);
+            neck.add(head);
+            rig.head = head;
+
+            const craniumMesh = new THREE.Mesh(buildSculptedCraniumGeometry(), skinMat);
+            craniumMesh.position.set(0, 0.085, 0.02);
+            craniumMesh.castShadow = true;
+            craniumMesh.receiveShadow = true;
+            head.add(craniumMesh);
+
+            // Deep dark inner mouth / throat shadow cavity
+            const throatMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(0.072, 20, 16),
+                new THREE.MeshStandardMaterial({ color: 0x160304, roughness: 0.35 })
+            );
+            throatMesh.position.set(0, -0.025, 0.042);
+            throatMesh.scale.set(0.95, 1.15, 0.95);
+            head.add(throatMesh);
+
+            // Recessed bloodshot eyeballs + creepy eyelids
+            const eyeGeo = new THREE.SphereGeometry(0.0225, 24, 20);
+            const eyelidGeo = new THREE.SphereGeometry(0.0252, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.56);
+            const lidColors = new Float32Array(eyelidGeo.attributes.position.count * 3);
+            for (let i = 0; i < lidColors.length; i += 3) {
+                lidColors[i] = 0.55; lidColors[i + 1] = 0.45; lidColors[i + 2] = 0.45;
+            }
+            eyelidGeo.setAttribute('color', new THREE.BufferAttribute(lidColors, 3));
+
+            [-1, 1].forEach(side => {
+                const eyeGroup = new THREE.Group();
+                eyeGroup.position.set(side * 0.044, 0.095, 0.118);
+                head.add(eyeGroup);
+
+                const eyeBall = new THREE.Mesh(eyeGeo, eyeMat);
+                // Orient UV pole so iris faces +Z
+                eyeBall.rotation.y = -Math.PI / 2;
+                eyeGroup.add(eyeBall);
+
+                // Upper eyelid (animatable for eerie slow blinks / wide-eyed stares)
+                const upperLid = new THREE.Mesh(eyelidGeo, skinMat);
+                upperLid.position.copy(eyeGroup.position);
+                upperLid.rotation.x = -0.58;
+                head.add(upperLid);
+
+                // Lower gaunt eyelid rim
+                const lowerLid = new THREE.Mesh(eyelidGeo, skinMat);
+                lowerLid.position.copy(eyeGroup.position);
+                lowerLid.rotation.x = Math.PI + 0.72;
+                head.add(lowerLid);
+
+                if (side < 0) {
+                    rig.leftEye = eyeGroup;
+                    rig.leftEyelidUpper = upperLid;
+                } else {
+                    rig.rightEye = eyeGroup;
+                    rig.rightEyelidUpper = upperLid;
+                }
+            });
+
+            // Sculpted gaunt ears on sides of skull
+            [-1, 1].forEach(side => {
+                const earGeo = new THREE.SphereGeometry(0.028, 14, 12);
+                earGeo.scale(0.35, 1.35, 0.72);
+                const eCol = new Float32Array(earGeo.attributes.position.count * 3).fill(0.75);
+                earGeo.setAttribute('color', new THREE.BufferAttribute(eCol, 3));
+                const ear = new THREE.Mesh(earGeo, skinMat);
+                ear.position.set(side * 0.125, 0.068, -0.005);
+                ear.rotation.y = side * -0.25;
+                ear.rotation.z = side * -0.15;
+                head.add(ear);
+            });
+
+            // Patchy, straggly, damp dark hair strands clinging to the scarred scalp
+            for (let h = 0; h < 28; h++) {
+                const a = (Math.random() - 0.5) * Math.PI * 1.45 + Math.PI; // Mostly back & sides
+                const rTop = 0.115 + Math.random() * 0.02;
+                const yStart = 0.16 + Math.random() * 0.095;
+                const sx = Math.sin(a) * rTop * 0.85;
+                const sz = Math.cos(a) * rTop + 0.015;
+                const len = 0.12 + Math.random() * 0.19;
+                const curve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(sx, yStart, sz),
+                    new THREE.Vector3(sx * 1.18 + (Math.random() - 0.5) * 0.03, yStart - len * 0.45, sz * 1.12),
+                    new THREE.Vector3(sx * 1.12 + (Math.random() - 0.5) * 0.05, yStart - len, sz * 1.05 + (Math.random() - 0.5) * 0.03)
+                ]);
+                const strand = new THREE.Mesh(new THREE.TubeGeometry(curve, 8, 0.0022 + Math.random() * 0.002, 5, false), hairMat);
+                head.add(strand);
+            }
+
+            // Upper wet gum arch & 16 crooked jagged human-predatory upper teeth
+            const upperGumGeo = new THREE.TorusGeometry(0.056, 0.015, 10, 20, Math.PI * 1.05);
+            const upperGum = new THREE.Mesh(upperGumGeo, wetFleshMat);
+            upperGum.position.set(0, -0.012, 0.072);
+            upperGum.rotation.x = Math.PI / 2;
+            upperGum.rotation.z = -Math.PI * 0.025;
+            head.add(upperGum);
+
+            const toothBaseGeo = new THREE.ConeGeometry(0.0052, 0.024, 6);
+            for (let t = 0; t < 16; t++) {
+                const frac = (t / 15) * 2 - 1; // -1 to +1 across arch
+                const ang = frac * 1.28;
+                const tx = Math.sin(ang) * 0.054;
+                const tz = 0.072 + Math.cos(ang) * 0.054;
+                const tooth = new THREE.Mesh(toothBaseGeo, toothMat);
+                // Make canines & front teeth longer, crooked, and unsettling
+                const isCanine = (Math.abs(Math.abs(frac) - 0.34) < 0.12);
+                const hScale = isCanine ? 1.38 : (0.78 + Math.random() * 0.38);
+                tooth.scale.set(0.75 + Math.random() * 0.35, hScale, 0.65);
+                tooth.position.set(tx, -0.024 - (hScale - 1) * 0.004, tz);
+                tooth.rotation.x = Math.PI + (Math.random() - 0.5) * 0.22;
+                tooth.rotation.z = (Math.random() - 0.5) * 0.25;
+                head.add(tooth);
+            }
+
+            // --- ARTICULATED UNHINGING LOWER JAW ---
+            const jaw = new THREE.Group();
+            // Pivot point placed near the temporomandibular joint (TMJ)
+            jaw.position.set(0, 0.008, 0.018);
+            head.add(jaw);
+            rig.jaw = jaw;
+
+            const jawMesh = new THREE.Mesh(buildSculptedJawGeometry(), skinMat);
+            jawMesh.position.set(0, -0.058, 0.055);
+            jawMesh.castShadow = true;
+            jawMesh.receiveShadow = true;
+            jaw.add(jawMesh);
+
+            // Lower wet gum arch
+            const lowerGum = new THREE.Mesh(upperGumGeo, wetFleshMat);
+            lowerGum.position.set(0, -0.044, 0.052);
+            lowerGum.scale.set(0.92, 0.92, 0.92);
+            lowerGum.rotation.x = Math.PI / 2;
+            jaw.add(lowerGum);
+
+            // 16 jagged lower teeth
+            for (let t = 0; t < 16; t++) {
+                const frac = (t / 15) * 2 - 1;
+                const ang = frac * 1.25;
+                const tx = Math.sin(ang) * 0.049;
+                const tz = 0.052 + Math.cos(ang) * 0.049;
+                const tooth = new THREE.Mesh(toothBaseGeo, toothMat);
+                const isCanine = (Math.abs(Math.abs(frac) - 0.34) < 0.12);
+                const hScale = isCanine ? 1.28 : (0.72 + Math.random() * 0.36);
+                tooth.scale.set(0.7 + Math.random() * 0.3, hScale, 0.6);
+                tooth.position.set(tx, -0.032 + (hScale - 1) * 0.004, tz);
+                tooth.rotation.x = (Math.random() - 0.5) * 0.22;
+                tooth.rotation.z = (Math.random() - 0.5) * 0.26;
+                jaw.add(tooth);
+            }
+
+            // Glistening wet tongue resting inside lower jaw
+            const tongueGeo = new THREE.SphereGeometry(0.032, 16, 14);
+            tongueGeo.scale(0.82, 0.42, 1.85);
+            const tongue = new THREE.Mesh(tongueGeo, wetFleshMat);
+            tongue.position.set(0, -0.045, 0.055);
+            tongue.rotation.x = -0.12;
+            jaw.add(tongue);
+            rig.tongue = tongue;
+
+            // Stretchy glistening saliva strands connecting upper & lower jaw dynamically!
+            const strandGeo = new THREE.CylinderGeometry(0.0014, 0.0018, 1.0, 6);
+            const strandAnchors = [
+                { x: -0.038, z: 0.102 },
+                { x: -0.018, z: 0.118 },
+                { x: 0.006, z: 0.122 },
+                { x: 0.028, z: 0.114 },
+                { x: 0.042, z: 0.095 }
+            ];
+            strandAnchors.forEach(a => {
+                const strand = new THREE.Mesh(strandGeo, salivaMat);
+                strand.position.set(a.x, -0.025, a.z);
+                head.add(strand);
+                rig.salivaStrands.push({ mesh: strand, anchor: a });
+            });
+
+            // ---------------------------------------------------------------------
+            // E. UNNATURALLY ELONGATED GAUNT ARMS & SPIDER-LIKE CLAWED HANDS
+            // ---------------------------------------------------------------------
+            function buildArm(side) {
+                const armData = side < 0 ? rig.leftArm : rig.rightArm;
+
+                const shoulder = new THREE.Group();
+                shoulder.position.set(side * 0.215, 0.255, 0.012);
+                chest.add(shoulder);
+                armData.shoulder = shoulder;
+
+                // Bony sculpted shoulder cap (deltoid)
+                const deltoidGeo = new THREE.SphereGeometry(0.062, 18, 16);
+                deltoidGeo.scale(0.95, 1.15, 0.92);
+                const dCol = new Float32Array(deltoidGeo.attributes.position.count * 3).fill(0.88);
+                deltoidGeo.setAttribute('color', new THREE.BufferAttribute(dCol, 3));
+                const deltoid = new THREE.Mesh(deltoidGeo, skinMat);
+                deltoid.castShadow = true;
+                shoulder.add(deltoid);
+
+                // Elongated gaunt upper arm (0.43m)
+                const upperLen = 0.43;
+                const upperMesh = new THREE.Mesh(
+                    createOrganicLimbGeometry(upperLen, 0.046, 0.034, 0.038, {
+                        bowX: side * 0.012, bowZ: -0.01, knobTop: 1.08, knobBot: 1.24, veinAmp: 0.0032
+                    }),
+                    skinMat
+                );
+                upperMesh.castShadow = true;
+                upperMesh.receiveShadow = true;
+                shoulder.add(upperMesh);
+                armData.upper = upperMesh;
+
+                // Forearm (0.46m — unsettlingly long uncanny proportions)
+                const forearm = new THREE.Group();
+                forearm.position.set(0, -upperLen, 0);
+                shoulder.add(forearm);
+                armData.forearm = forearm;
+
+                const foreLen = 0.46;
+                const forearmMesh = new THREE.Mesh(
+                    createOrganicLimbGeometry(foreLen, 0.038, 0.027, 0.026, {
+                        bowX: -side * 0.008, bowZ: 0.014, knobTop: 1.22, knobBot: 1.18, veinAmp: 0.0032, darkTip: true
+                    }),
+                    skinMat
+                );
+                forearmMesh.castShadow = true;
+                forearmMesh.receiveShadow = true;
+                forearm.add(forearmMesh);
+
+                // Gaunt bony hand & 5 articulated multi-jointed clawed fingers
+                const hand = new THREE.Group();
+                hand.position.set(0, -foreLen, 0);
+                forearm.add(hand);
+                armData.hand = hand;
+
+                const palmGeo = new THREE.BoxGeometry(0.068, 0.105, 0.028, 4, 5, 2);
+                const palmPos = palmGeo.attributes.position;
+                const palmCol = new Float32Array(palmPos.count * 3);
+                for (let i = 0; i < palmPos.count; i++) {
+                    const px = palmPos.getX(i), py = palmPos.getY(i), pz = palmPos.getZ(i);
+                    const taper = 1.0 - smoothstep(-0.05, 0.05, py) * 0.25;
+                    const arch = Math.cos(px * 38) * 0.006;
+                    palmPos.setXYZ(i, px * taper, py - 0.05, pz + arch);
+                    palmCol[i * 3] = 0.62; palmCol[i * 3 + 1] = 0.45; palmCol[i * 3 + 2] = 0.44;
+                }
+                palmGeo.setAttribute('color', new THREE.BufferAttribute(palmCol, 3));
+                palmGeo.computeVertexNormals();
+                const palmMesh = new THREE.Mesh(palmGeo, skinMat);
+                palmMesh.castShadow = true;
+                hand.add(palmMesh);
+
+                // 5 elongated skeletal fingers (Thumb + 4 spider-like fingers)
+                const fingerConfigs = [
+                    { name: 'thumb',  x: -side * 0.036, y: -0.045, z: 0.016, len1: 0.052, len2: 0.042, spread: -side * 0.55, isThumb: true },
+                    { name: 'index',  x: -side * 0.026, y: -0.098, z: 0.005, len1: 0.072, len2: 0.062, spread: -side * 0.14 },
+                    { name: 'middle', x: -side * 0.007, y: -0.103, z: 0.003, len1: 0.082, len2: 0.068, spread: -side * 0.03 },
+                    { name: 'ring',   x:  side * 0.012, y: -0.099, z: 0.001, len1: 0.075, len2: 0.060, spread:  side * 0.08 },
+                    { name: 'pinky',  x:  side * 0.029, y: -0.092, z: -0.002, len1: 0.058, len2: 0.048, spread:  side * 0.20 }
+                ];
+
+                fingerConfigs.forEach((fc, idx) => {
+                    const fBase = new THREE.Group();
+                    fBase.position.set(fc.x, fc.y, fc.z);
+                    fBase.rotation.z = fc.spread;
+                    if (fc.isThumb) fBase.rotation.y = side * 0.55;
+                    hand.add(fBase);
+
+                    const seg1 = new THREE.Mesh(
+                        createOrganicLimbGeometry(fc.len1, 0.0085, 0.0062, 0.0072, {
+                            radialSegs: 8, heightSegs: 6, knobTop: 1.18, knobBot: 1.22, veinAmp: 0.0008, darkTip: true
+                        }),
+                        skinMat
+                    );
+                    seg1.castShadow = true;
+                    fBase.add(seg1);
+
+                    const fMid = new THREE.Group();
+                    fMid.position.set(0, -fc.len1, 0);
+                    fBase.add(fMid);
+
+                    const seg2 = new THREE.Mesh(
+                        createOrganicLimbGeometry(fc.len2, 0.0068, 0.0046, 0.0038, {
+                            radialSegs: 8, heightSegs: 6, knobTop: 1.18, knobBot: 1.0, veinAmp: 0.0006, darkTip: true
+                        }),
+                        skinMat
+                    );
+                    seg2.castShadow = true;
+                    fMid.add(seg2);
+
+                    // Curved darkened jagged claw/fingernail
+                    const clawGeo = new THREE.ConeGeometry(0.0038, 0.032, 6);
+                    const claw = new THREE.Mesh(clawGeo, clawMat);
+                    claw.position.set(0, -fc.len2 - 0.012, 0.004);
+                    claw.rotation.x = Math.PI - 0.34;
+                    fMid.add(claw);
+
+                    armData.fingers.push({ base: fBase, mid: fMid, idx, isThumb: !!fc.isThumb });
+                });
+            }
+
+            buildArm(-1);
+            buildArm(1);
+
+            // ---------------------------------------------------------------------
+            // F. GAUNT KNOBBY LEGS & GRIPPING SKELETAL FEET
+            // ---------------------------------------------------------------------
+            function buildLeg(side) {
+                const legData = side < 0 ? rig.leftLeg : rig.rightLeg;
+
+                const hip = new THREE.Group();
+                hip.position.set(side * 0.115, -0.04, 0);
+                pelvis.add(hip);
+                legData.hip = hip;
+
+                const thighLen = 0.54;
+                const thighMesh = new THREE.Mesh(
+                    createOrganicLimbGeometry(thighLen, 0.072, 0.050, 0.048, {
+                        bowX: side * 0.016, bowZ: 0.022, knobTop: 1.08, knobBot: 1.24, veinAmp: 0.004
+                    }),
+                    skinMat
+                );
+                thighMesh.castShadow = true;
+                thighMesh.receiveShadow = true;
+                hip.add(thighMesh);
+
+                // Knobby scarred knee joint
+                const knee = new THREE.Group();
+                knee.position.set(0, -thighLen, 0);
+                hip.add(knee);
+                legData.knee = knee;
+
+                const shinLen = 0.54;
+                const shinMesh = new THREE.Mesh(
+                    createOrganicLimbGeometry(shinLen, 0.048, 0.036, 0.032, {
+                        bowX: -side * 0.010, bowZ: -0.020, knobTop: 1.20, knobBot: 1.18, veinAmp: 0.0035, darkTip: true
+                    }),
+                    skinMat
+                );
+                shinMesh.castShadow = true;
+                shinMesh.receiveShadow = true;
+                knee.add(shinMesh);
+
+                // Bony gaunt foot + curled toes gripping the wet floor
+                const ankle = new THREE.Group();
+                ankle.position.set(0, -shinLen, 0);
+                knee.add(ankle);
+                legData.ankle = ankle;
+
+                const footGeo = new THREE.BoxGeometry(0.082, 0.042, 0.21, 5, 3, 8);
+                const fPos = footGeo.attributes.position;
+                const fCol = new Float32Array(fPos.count * 3);
+                for (let i = 0; i < fPos.count; i++) {
+                    const fx = fPos.getX(i), fy = fPos.getY(i), fz = fPos.getZ(i);
+                    const arch = Math.exp(-Math.pow((fz - 0.01) / 0.05, 2)) * (fy < 0 ? 0.012 : 0.0);
+                    const taper = 1.0 - smoothstep(-0.08, 0.09, fz) * 0.2;
+                    fPos.setXYZ(i, fx * taper, fy + arch - 0.012, fz + 0.055);
+                    fCol[i * 3] = 0.50; fCol[i * 3 + 1] = 0.42; fCol[i * 3 + 2] = 0.40;
+                }
+                footGeo.setAttribute('color', new THREE.BufferAttribute(fCol, 3));
+                footGeo.computeVertexNormals();
+                const footMesh = new THREE.Mesh(footGeo, skinMat);
+                footMesh.castShadow = true;
+                footMesh.receiveShadow = true;
+                ankle.add(footMesh);
+
+                // 5 bony curled toes with claws
+                for (let t = 0; t < 5; t++) {
+                    const frac = (t / 4) * 2 - 1;
+                    const toe = new THREE.Mesh(
+                        createOrganicLimbGeometry(0.052 - Math.abs(frac) * 0.01, 0.009, 0.006, 0.005, {
+                            radialSegs: 7, heightSegs: 4, darkTip: true
+                        }),
+                        skinMat
+                    );
+                    toe.position.set(frac * 0.034 * side, -0.015, 0.148 - Math.abs(frac) * 0.012);
+                    toe.rotation.x = -Math.PI * 0.42;
+                    ankle.add(toe);
+                }
+            }
+
+            buildLeg(-1);
+            buildLeg(1);
+
+            return { root, rig };
+        }
+        return buildMonster();
+    }
+
+    class AxonTapeGame {
             constructor() {
                 this.audio = new SpatialHorrorAudio();
                 this.state = 'INTRO'; // INTRO, PLAYING, PAUSED, DEATH_SEQ, GAMEOVER, VICTORY
@@ -3647,6 +4938,7 @@
                 // Specimen 09 Monster State
                 this.monster = {
                     root: null,
+                    rig: null,
                     torso: null,
                     head: null,
                     jaw: null,
@@ -3654,8 +4946,19 @@
                     eyeGlints: [],
                     leftArm: null,
                     rightArm: null,
+                    leftForearm: null,
+                    rightForearm: null,
+                    leftHand: null,
+                    rightHand: null,
                     leftLeg: null,
                     rightLeg: null,
+                    headTwitchTimer: 2.8,
+                    headTwitchDuration: 0,
+                    headTwitchX: 0,
+                    headTwitchY: 0,
+                    headTwitchZ: 0,
+                    blinkTimer: 3.6,
+                    blinkAmount: 0,
                     pos: new THREE.Vector3(),
                     yaw: 0,
                     state: 'PATROL',
@@ -3667,6 +4970,7 @@
                     sniffTimer: 0,
                     vocalTimer: 3.5,
                     sightCooldown: 0,
+                    lookTarget: null,
                     sawHide: false
                 };
 
@@ -6328,302 +7632,30 @@
             // BUILD SPECIMEN 09 (HYPER-DETAILED ANATOMICAL FLAYED NIGHTMARE)
             // =================================================================
             buildSpecimen09() {
-                const skinPBR = PBRFactory.getFlayedSkin();
-                const facePBR = PBRFactory.getMonsterFace();
-                const gorePBR = PBRFactory.getVisceralGore();
+                const built = createHollowStalkerModel(THREE);
+                const r = built.rig;
+                const m = this.monster;
 
-                const skinMat = new THREE.MeshPhysicalMaterial({
-                    map: skinPBR.map,
-                    normalMap: skinPBR.normalMap,
-                    normalScale: new THREE.Vector2(1.7, 1.7),
-                    roughnessMap: skinPBR.roughnessMap,
-                    roughness: 0.58,
-                    clearcoat: 0.88,
-                    clearcoatRoughness: 0.10,
-                    envMapIntensity: 1.25
-                });
+                // Preserve the game-facing fields so patrol, chase, death and co-op
+                // systems continue to work with the new articulated monster.
+                m.root = built.root;
+                m.rig = r;
+                m.torso = r.spineLower;
+                m.head = r.head;
+                m.jaw = r.jaw;
+                m.heart = null;
+                m.eyeGlints = [];
+                m.leftArm = r.leftArm.shoulder;
+                m.rightArm = r.rightArm.shoulder;
+                m.leftForearm = r.leftArm.forearm;
+                m.rightForearm = r.rightArm.forearm;
+                m.leftHand = r.leftArm.hand;
+                m.rightHand = r.rightArm.hand;
+                m.leftLeg = r.leftLeg.hip;
+                m.rightLeg = r.rightLeg.hip;
 
-                const faceMat = new THREE.MeshPhysicalMaterial({
-                    map: facePBR.map,
-                    normalMap: facePBR.normalMap,
-                    normalScale: new THREE.Vector2(1.8, 1.8),
-                    roughnessMap: facePBR.roughnessMap,
-                    roughness: 0.50,
-                    clearcoat: 0.94,
-                    clearcoatRoughness: 0.08,
-                    envMapIntensity: 1.35
-                });
-
-                const goreMat = new THREE.MeshPhysicalMaterial({
-                    map: gorePBR.map,
-                    normalMap: gorePBR.normalMap,
-                    normalScale: new THREE.Vector2(1.9, 1.9),
-                    roughnessMap: gorePBR.roughnessMap,
-                    roughness: 0.38,
-                    clearcoat: 1.0,
-                    clearcoatRoughness: 0.03,
-                    envMapIntensity: 1.5
-                });
-
-                const boneMat = new THREE.MeshStandardMaterial({ color: 0xc2b598, roughness: 0.50, metalness: 0.05 });
-                const blackSocketMat = new THREE.MeshBasicMaterial({ color: 0x020001 });
-
-                const root = new THREE.Group();
-                const torso = new THREE.Group();
-                torso.position.y = 1.26;
-                root.add(torso);
-
-                // Sculpted Pelvic Cradle + Starved Emaciated Abdomen
-                const pelvis = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 1), skinMat);
-                pelvis.scale.set(1.25, 0.72, 0.86);
-                pelvis.position.set(0, 0.04, -0.02);
-                pelvis.castShadow = true;
-                torso.add(pelvis);
-
-                const abdomen = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.115, 0.34, 10), goreMat);
-                abdomen.position.set(0, 0.24, -0.02);
-                abdomen.castShadow = true;
-                torso.add(abdomen);
-
-                // Curved Hunched Vertebral Column with Protruding Bony Dorsal Spines
-                const spineCurve = new THREE.CatmullRomCurve3([
-                    new THREE.Vector3(0, 0.05, -0.06),
-                    new THREE.Vector3(0, 0.38, -0.14),
-                    new THREE.Vector3(0, 0.74, -0.08),
-                    new THREE.Vector3(0, 0.96, 0.08)
-                ]);
-                const spineMesh = new THREE.Mesh(new THREE.TubeGeometry(spineCurve, 14, 0.052, 8, false), skinMat);
-                spineMesh.castShadow = true;
-                torso.add(spineMesh);
-
-                for (let v = 0; v < 9; v++) {
-                    const pt = spineCurve.getPoint(v / 8);
-                    const vert = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.095, 5), boneMat);
-                    vert.position.set(0, pt.y, pt.z - 0.055);
-                    vert.rotation.x = -Math.PI * 0.62;
-                    torso.add(vert);
-                }
-
-                // Broad Gaunt Shoulder Blades, Clavicles & 7 Pairs of Anatomical Splayed Ribs
-                const upperBack = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 1), skinMat);
-                upperBack.scale.set(1.32, 0.88, 0.78);
-                upperBack.position.set(0, 0.66, -0.04);
-                upperBack.castShadow = true;
-                torso.add(upperBack);
-
-                [-1, 1].forEach(side => {
-                    const clavicle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.34, 6), boneMat);
-                    clavicle.rotation.z = side * (Math.PI / 2 - 0.18);
-                    clavicle.position.set(side * 0.16, 0.84, 0.07);
-                    torso.add(clavicle);
-                });
-
-                for (let i = 0; i < 7; i++) {
-                    const rRad = 0.21 - Math.abs(i - 2.2) * 0.015;
-                    const yPos = 0.76 - i * 0.078;
-                    [-1, 1].forEach(side => {
-                        const rib = new THREE.Mesh(new THREE.TorusGeometry(rRad, 0.014, 6, 12, Math.PI * 0.78), boneMat);
-                        rib.position.set(side * 0.01, yPos, -0.01);
-                        rib.rotation.x = Math.PI / 2 + 0.18;
-                        rib.rotation.z = side < 0 ? Math.PI * 0.62 : -Math.PI * 0.40;
-                        torso.add(rib);
-                    });
-                }
-
-                // Hollowed Wet Visceral Cavity + Pulsing Heart + Dangling Intestine Coils
-                const heart = new THREE.Mesh(new THREE.DodecahedronGeometry(0.092, 1), goreMat);
-                heart.scale.set(0.9, 1.25, 0.9);
-                heart.position.set(0.04, 0.56, 0.12);
-                torso.add(heart);
-
-                const gutPts = [
-                    new THREE.Vector3(-0.08, 0.34, 0.09),
-                    new THREE.Vector3(0.06, 0.22, 0.15),
-                    new THREE.Vector3(-0.05, 0.10, 0.13),
-                    new THREE.Vector3(0.07, 0.18, 0.06)
-                ];
-                const guts = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gutPts), 14, 0.024, 6, false), goreMat);
-                torso.add(guts);
-
-                // Elongated Sinewy Neck & Sculpted Nightmarish Cranium
-                const headGroup = new THREE.Group();
-                headGroup.position.set(0, 0.98, 0.12);
-
-                const craniumGeo = new THREE.SphereGeometry(0.195, 22, 18);
-                const cPos = craniumGeo.attributes.position;
-                for (let i = 0; i < cPos.count; i++) {
-                    let vx = cPos.getX(i), vy = cPos.getY(i), vz = cPos.getZ(i);
-                    // Hollow sunken cheeks & sharp gaunt cheekbones
-                    if (vy < 0.02 && vz > 0.02) vx *= 0.84;
-                    if (vy > 0.06 && vz > 0.06) vz *= 1.08; // Heavy brow ridge
-                    cPos.setXYZ(i, vx * 0.84, vy * 1.18, vz * 1.02);
-                }
-                craniumGeo.computeVertexNormals();
-                const cranium = new THREE.Mesh(craniumGeo, faceMat);
-                cranium.rotation.y = -Math.PI / 2;
-                cranium.castShadow = true;
-                headGroup.add(cranium);
-
-                // Sunken Black Orbital Sockets + Tiny Wet Pinpoint Pupils Deep Inside
-                const eyeGlints = [];
-                const corneaMat = new THREE.MeshPhysicalMaterial({
-                    color: 0xffffff,
-                    roughness: 0.025,
-                    metalness: 0.0,
-                    transparent: true,
-                    opacity: 0.26,
-                    clearcoat: 1.0,
-                    clearcoatRoughness: 0.012,
-                    envMapIntensity: 2.1,
-                    depthWrite: false
-                });
-                [-0.064, 0.064].forEach(ex => {
-                    const socket = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), blackSocketMat);
-                    socket.scale.set(1.0, 0.85, 0.5);
-                    socket.position.set(ex, 0.045, 0.168);
-                    headGroup.add(socket);
-
-                    const eyeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.12, 0.90) });
-                    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 8), eyeMat);
-                    pupil.position.set(ex, 0.045, 0.184);
-                    headGroup.add(pupil);
-                    const cornea = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), corneaMat);
-                    cornea.position.set(ex, 0.045, 0.178);
-                    headGroup.add(cornea);
-                    eyeGlints.push(eyeMat);
-                });
-
-                // Upper Exposed Bloody Gum Ridge + Uneven Jagged Needle Teeth
-                const upperGum = new THREE.Mesh(new THREE.TorusGeometry(0.074, 0.018, 6, 12, Math.PI), goreMat);
-                upperGum.rotation.x = Math.PI / 2;
-                upperGum.position.set(0, -0.075, 0.095);
-                headGroup.add(upperGum);
-                for (let t = -4; t <= 4; t++) {
-                    const a = (t / 4.5) * 1.25;
-                    const len = 0.042 + (Math.abs(t) % 2) * 0.018;
-                    const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.0085, len, 5), boneMat);
-                    tooth.rotation.x = Math.PI;
-                    tooth.rotation.z = (t * 0.06);
-                    tooth.position.set(Math.sin(a) * 0.072, -0.098, 0.098 + Math.cos(a) * 0.068);
-                    headGroup.add(tooth);
-                }
-
-                // Unhinged Gaping Lower Jaw + Stretched Wet Cheek Tendons + Crooked Lower Teeth
-                const jaw = new THREE.Group();
-                jaw.position.set(0, -0.085, 0.04);
-                const jawArch = new THREE.Mesh(new THREE.TorusGeometry(0.074, 0.024, 6, 12, Math.PI), skinMat);
-                jawArch.rotation.x = Math.PI / 2;
-                jawArch.position.set(0, -0.095, 0.055);
-                jaw.add(jawArch);
-                const throat = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.14, 8), blackSocketMat);
-                throat.position.set(0, -0.05, 0.035);
-                jaw.add(throat);
-
-                [-1, 1].forEach(side => {
-                    const tendon = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.16, 6), goreMat);
-                    tendon.position.set(side * 0.078, -0.03, 0.075);
-                    tendon.rotation.x = -0.25;
-                    jaw.add(tendon);
-                });
-                for (let t = -4; t <= 4; t++) {
-                    const a = (t / 4.5) * 1.25;
-                    const len = 0.044 + ((Math.abs(t) + 1) % 2) * 0.016;
-                    const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.0085, len, 5), boneMat);
-                    tooth.position.set(Math.sin(a) * 0.070, -0.065, 0.058 + Math.cos(a) * 0.068);
-                    jaw.add(tooth);
-                }
-                headGroup.add(jaw);
-                torso.add(headGroup);
-
-                // Hyper-Elongated Articulated Arms with Bony Elbows & 5 Splayed Skeletal Talons
-                const makeArm = (side) => {
-                    const arm = new THREE.Group();
-                    arm.position.set(side * 0.34, 0.78, -0.02);
-
-                    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.078, 10, 10), skinMat);
-                    arm.add(shoulder);
-                    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.038, 0.66, 8), skinMat);
-                    upper.position.set(side * 0.03, -0.32, 0.04);
-                    upper.rotation.x = -0.14;
-                    upper.castShadow = true;
-                    arm.add(upper);
-
-                    const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.046, 8, 8), boneMat);
-                    elbow.position.set(side * 0.05, -0.64, 0.08);
-                    arm.add(elbow);
-
-                    const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.026, 0.70, 8), goreMat);
-                    lower.position.set(side * 0.03, -0.96, 0.22);
-                    lower.rotation.x = -0.38;
-                    lower.castShadow = true;
-                    arm.add(lower);
-
-                    // Gaunt Clawed Hand with 5 Elongated Articulated Fingers
-                    const hand = new THREE.Group();
-                    hand.position.set(side * 0.02, -1.28, 0.35);
-                    const palmM = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.11, 0.034), goreMat);
-                    hand.add(palmM);
-                    for (let f = -2; f <= 2; f++) {
-                        const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.004, 0.18 + (f === 0 ? 0.04 : 0), 5), boneMat);
-                        finger.position.set(f * 0.020, -0.13, 0.025 + Math.abs(f) * 0.004);
-                        finger.rotation.x = -0.32;
-                        finger.rotation.z = f * 0.14;
-                        hand.add(finger);
-                    }
-                    arm.add(hand);
-                    torso.add(arm);
-                    return arm;
-                };
-
-                // Twisted Sinewy Legs with Prominent Knees & Bloody Feet
-                const makeLeg = (side) => {
-                    const leg = new THREE.Group();
-                    leg.position.set(side * 0.16, 1.24, 0);
-
-                    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.048, 0.64, 8), skinMat);
-                    thigh.position.set(0, -0.32, 0.04);
-                    thigh.rotation.x = -0.12;
-                    thigh.castShadow = true;
-                    leg.add(thigh);
-
-                    const knee = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), boneMat);
-                    knee.position.set(0, -0.62, 0.09);
-                    leg.add(knee);
-
-                    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.032, 0.66, 8), goreMat);
-                    shin.position.set(0, -0.94, 0.02);
-                    shin.rotation.x = 0.16;
-                    shin.castShadow = true;
-                    leg.add(shin);
-
-                    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.055, 0.24), goreMat);
-                    foot.position.set(0, -1.23, 0.06);
-                    leg.add(foot);
-
-                    root.add(leg);
-                    return leg;
-                };
-
-                this.monster.root = root;
-                this.monster.torso = torso;
-                this.monster.head = headGroup;
-                this.monster.jaw = jaw;
-                this.monster.heart = heart;
-                this.monster.eyeGlints = eyeGlints;
-                this.monster.leftArm = makeArm(-1);
-                this.monster.rightArm = makeArm(1);
-                this.monster.leftLeg = makeLeg(-1);
-                this.monster.rightLeg = makeLeg(1);
-
-                const mShadow = new THREE.Mesh(
-                    new THREE.PlaneGeometry(1.85, 1.85),
-                    new THREE.MeshBasicMaterial({ map: PBRFactory.getContactShadow(), transparent: true, opacity: 0.92, depthWrite: false })
-                );
-                mShadow.rotation.x = -Math.PI / 2;
-                mShadow.position.y = 0.02;
-                root.add(mShadow);
-
-                this.scene.add(root);
+                this.scene.add(m.root);
+                m.root.position.set(m.pos.x, 0.055, m.pos.z);
             }
 
             buildAtmosphericDust() {
@@ -8773,18 +9805,161 @@
             // =================================================================
             // SPECIMEN 09 PREDATOR AI (PATROL -> INVESTIGATE -> CHASE -> SNIFF)
             // =================================================================
+            animateHollowStalker(dt, t) {
+                const m = this.monster;
+                const r = m.rig;
+                if (!r || !r.root) return;
+
+                const chasing = m.state === 'CHASE';
+                const searching = m.state === 'INVESTIGATE';
+                const breathSpeed = chasing ? 3.55 : (searching ? 2.15 : 1.55);
+                const breathPhase = Math.sin(t * breathSpeed);
+                const inhale = (breathPhase + 1) * 0.5;
+                const phase = m.walkPhase;
+                const gaitL = Math.sin(phase);
+                const gaitR = Math.sin(phase + Math.PI);
+                const bob = Math.abs(Math.cos(phase)) * (chasing ? 0.035 : 0.018);
+
+                // A slow, uneven chest rise and a forward-curled predatory spine.
+                r.pelvis.position.x = Math.sin(t * 0.65) * 0.022;
+                r.pelvis.position.y = 1.055 + (chasing ? -0.045 : searching ? -0.018 : 0) +
+                    breathPhase * 0.012 + bob;
+                r.pelvis.rotation.z = Math.sin(t * 0.65) * 0.028;
+                r.pelvis.rotation.y = Math.sin(t * 0.42) * 0.05;
+                r.spineLower.rotation.x = (chasing ? 0.34 : searching ? 0.24 : 0.16) +
+                    breathPhase * 0.034;
+                r.spineLower.rotation.z = Math.sin(t * 0.55) * 0.035;
+                r.chest.scale.set(
+                    1 + inhale * 0.035,
+                    1 + inhale * 0.014,
+                    1 + inhale * 0.042
+                );
+
+                // Let the skull keep tracking the closest player as the body turns.
+                let lookYaw = 0;
+                const trackedPos = m.lookTarget || (this.player && this.player.pos);
+                if (trackedPos) {
+                    const dx = trackedPos.x - m.pos.x;
+                    const dz = trackedPos.z - m.pos.z;
+                    const worldYaw = Math.atan2(dx, dz);
+                    lookYaw = Math.atan2(Math.sin(worldYaw - m.yaw), Math.cos(worldYaw - m.yaw));
+                    lookYaw = THREE.MathUtils.clamp(lookYaw, -0.7, 0.7);
+                }
+
+                // Infrequent, abrupt head snaps: stillness is part of the creature's threat.
+                m.headTwitchTimer -= dt;
+                if (m.headTwitchTimer <= 0) {
+                    m.headTwitchTimer = chasing ? 0.65 + Math.random() * 1.1 : 2.4 + Math.random() * 3.2;
+                    m.headTwitchDuration = 0.14 + Math.random() * 0.18;
+                    const strength = chasing ? 0.8 : 1;
+                    m.headTwitchX = (Math.random() - 0.5) * 0.36 * strength;
+                    m.headTwitchY = (Math.random() - 0.5) * 0.62 * strength;
+                    m.headTwitchZ = (Math.random() < 0.5 ? -1 : 1) * (0.24 + Math.random() * 0.34) * strength;
+                }
+                m.headTwitchDuration = Math.max(0, m.headTwitchDuration - dt);
+                const twitch = m.headTwitchDuration > 0 ? 1 : 0;
+
+                r.neck.rotation.x = (chasing ? 0.26 : searching ? 0.20 : 0.13) -
+                    breathPhase * 0.025;
+                r.neck.rotation.y = lookYaw * 0.34;
+                const jitter = chasing ? 0.025 : 0.008;
+                const targetHeadX = -0.10 + lookYaw * 0.08 + m.headTwitchX * twitch +
+                    (Math.random() - 0.5) * jitter;
+                const targetHeadY = lookYaw * 0.42 + m.headTwitchY * twitch;
+                const targetHeadZ = Math.sin(t * 0.48) * 0.11 + m.headTwitchZ * twitch;
+                const headEase = twitch || chasing ? 0.22 : 0.075;
+                r.head.rotation.x += (targetHeadX - r.head.rotation.x) * headEase;
+                r.head.rotation.y += (targetHeadY - r.head.rotation.y) * headEase;
+                r.head.rotation.z += (targetHeadZ - r.head.rotation.z) * headEase;
+
+                // Tiny bloodshot eyes stay fixed on the player; rare blinks punctuate the stare.
+                const eyeYaw = THREE.MathUtils.clamp(lookYaw - r.head.rotation.y, -0.32, 0.32);
+                [r.leftEye, r.rightEye].forEach(eye => {
+                    if (!eye) return;
+                    eye.rotation.y = eyeYaw * 0.72;
+                    eye.rotation.x = Math.sin(t * 0.7) * 0.025;
+                });
+                m.blinkTimer -= dt;
+                if (m.blinkTimer <= 0) {
+                    m.blinkTimer = 3.4 + Math.random() * 5.4;
+                    m.blinkAmount = 1;
+                }
+                m.blinkAmount = Math.max(0, m.blinkAmount - dt * 5.4);
+                const lidAngle = -0.58 + Math.sin(m.blinkAmount * Math.PI) * 0.86;
+                if (r.leftEyelidUpper) r.leftEyelidUpper.rotation.x = lidAngle;
+                if (r.rightEyelidUpper) r.rightEyelidUpper.rotation.x = lidAngle;
+
+                // The jaw hangs open at rest, then opens much wider while pursuing prey.
+                let jawTarget = 0.12 + inhale * 0.075;
+                if (searching) jawTarget = 0.24 + Math.sin(t * 2.6) * 0.045;
+                if (chasing) jawTarget = 0.76 + Math.sin(t * 14) * 0.075;
+                r.jaw.rotation.x += (jawTarget - r.jaw.rotation.x) * (chasing ? 0.20 : 0.11);
+                if (r.tongue) {
+                    r.tongue.position.z = 0.055 + r.jaw.rotation.x * 0.025;
+                    r.tongue.rotation.x = -0.12 + r.jaw.rotation.x * 0.22;
+                }
+                const mouthGap = Math.max(0.012, r.jaw.rotation.x * 0.115);
+                r.salivaStrands.forEach((strand, i) => {
+                    strand.mesh.scale.set(
+                        Math.max(0.45, 1.15 - r.jaw.rotation.x * 0.65),
+                        mouthGap,
+                        Math.max(0.45, 1.15 - r.jaw.rotation.x * 0.65)
+                    );
+                    strand.mesh.position.y = -0.024 - mouthGap * 0.45;
+                    strand.mesh.position.z = strand.anchor.z - r.jaw.rotation.x * 0.014;
+                    strand.mesh.rotation.z = Math.sin(t * 3 + i) * 0.045;
+                });
+
+                // Long arms swing low; forearms and hooked fingers move independently.
+                [-1, 1].forEach(side => {
+                    const arm = side < 0 ? r.leftArm : r.rightArm;
+                    const offset = side < 0 ? 0 : 1.1;
+                    const swing = Math.sin(phase + offset);
+                    const shoulderX = (chasing ? -0.90 : -0.15) + swing * 0.17 + inhale * 0.035;
+                    const shoulderZ = side * (0.16 + (chasing ? 0.15 : 0) + inhale * 0.025);
+                    const elbowX = (chasing ? -0.72 : -0.42) + Math.sin(phase + offset + 0.8) * 0.12;
+                    arm.shoulder.rotation.x += (shoulderX - arm.shoulder.rotation.x) * 0.13;
+                    arm.shoulder.rotation.z += (shoulderZ - arm.shoulder.rotation.z) * 0.13;
+                    arm.shoulder.rotation.y = side * -0.16;
+                    arm.forearm.rotation.x += (elbowX - arm.forearm.rotation.x) * 0.14;
+                    arm.hand.rotation.z = side * -0.14;
+                    arm.hand.rotation.x = Math.sin(t * 1.8 + offset) * 0.10;
+
+                    arm.fingers.forEach(finger => {
+                        const twitchFinger = Math.sin(t * (3.2 + finger.idx * 0.85) + side * 2.1) * 0.13;
+                        const curl = chasing ? -0.12 : 0.38;
+                        finger.base.rotation.x = curl + twitchFinger;
+                        finger.mid.rotation.x = 0.62 + twitchFinger * 1.15;
+                    });
+                });
+
+                // Articulated hips, knees and ankles keep the long feet planted during the gait.
+                const kneeBend = chasing ? 0.42 : searching ? 0.27 : 0.17;
+                [-1, 1].forEach(side => {
+                    const leg = side < 0 ? r.leftLeg : r.rightLeg;
+                    const step = side < 0 ? gaitL : gaitR;
+                    const lift = Math.max(0, Math.cos(phase + (side > 0 ? Math.PI : 0)));
+                    leg.hip.rotation.x = step * (chasing ? 0.42 : 0.30) - kneeBend * 0.35;
+                    leg.hip.rotation.z = side * 0.065;
+                    leg.hip.rotation.y = side * -0.10;
+                    leg.knee.rotation.x = kneeBend * 0.35 + lift * (chasing ? 0.38 : 0.22);
+                    leg.ankle.rotation.x = -leg.knee.rotation.x * 0.48 - step * 0.08;
+                });
+
+                // Keep the visual body slightly above the floor while AI uses its ground-plane position.
+                r.root.position.set(m.pos.x, 0.055, m.pos.z);
+                r.root.rotation.y = m.yaw;
+            }
+
             updateSpecimen09(dt, t) {
                 const m = this.monster;
                 if (this.multiplayer.role === 'guest') {
                     if (this.multiplayer.monsterTarget) m.pos.lerp(this.multiplayer.monsterTarget, Math.min(1, 10 * dt));
+                    m.lookTarget = this.player.pos;
                     m.root.position.copy(m.pos);
                     m.root.rotation.y = m.yaw;
                     m.walkPhase += dt * (m.state === 'CHASE' ? 10 : 5);
-                    const gait = Math.sin(m.walkPhase);
-                    m.leftLeg.rotation.x = gait * 0.58; m.rightLeg.rotation.x = -gait * 0.58;
-                    m.leftArm.rotation.x = -gait * 0.48 - (m.state === 'CHASE' ? 0.65 : 0.15);
-                    m.rightArm.rotation.x = gait * 0.48 - (m.state === 'CHASE' ? 0.65 : 0.15);
-                    m.torso.position.y = 1.24 + Math.abs(Math.cos(m.walkPhase)) * 0.08;
+                    this.animateHollowStalker(dt, t);
                     return;
                 }
                 let p = this.player;
@@ -8808,6 +9983,7 @@
                         }
                     }
                 }
+                m.lookTarget = p.pos;
                 const distToPlayer = m.pos.distanceTo(p.pos);
                 const canSee = !p.hidingLocker && distToPlayer < (p.flashlightOn ? 15.5 : 8.5) && this.hasLineOfSight(m.pos, p.pos);
                 const canHear = !p.hidingLocker && p.noise > 0.25 && distToPlayer < (p.noise * 14.5);
@@ -8935,22 +10111,9 @@
                     }
                 }
 
-                // Procedural Unsettling Gait, Twitching Head & Beating Heart
+                // Procedural gait and the Hollow Stalker's full articulated pose.
                 m.walkPhase += dt * speed * 2.5;
-                const swing = Math.sin(m.walkPhase);
-                m.leftLeg.rotation.x = swing * 0.58;
-                m.rightLeg.rotation.x = -swing * 0.58;
-                m.leftArm.rotation.x = -swing * 0.48 - (m.state === 'CHASE' ? 0.65 : 0.15);
-                m.rightArm.rotation.x = swing * 0.48 - (m.state === 'CHASE' ? 0.65 : 0.15);
-                m.torso.rotation.x = m.state === 'CHASE' ? 0.34 : 0.18;
-                m.torso.position.y = 1.24 + Math.abs(Math.cos(m.walkPhase)) * 0.08;
-                m.head.rotation.z = Math.sin(t * 7.5) * 0.16 + (Math.random() < 0.03 ? (Math.random() - 0.5) * 0.4 : 0);
-                m.jaw.rotation.x = m.state === 'CHASE' ? 0.58 + Math.sin(t * 14) * 0.12 : 0.16 + Math.sin(t * 3) * 0.06;
-                const hScale = 1.0 + 0.18 * Math.pow(Math.max(0, Math.sin(t * 6.5)), 4.0);
-                m.heart.scale.setScalar(hScale);
-
-                m.root.position.copy(m.pos);
-                m.root.rotation.y = m.yaw;
+                this.animateHollowStalker(dt, t);
 
                 // Spatial Monster Footsteps & Vocals
                 this.audio.updateMonsterPos(m.pos);
@@ -9519,5 +10682,153 @@
         });
     })();
     </script>
+<!-- ===== FX LAYER: cinematic animation pass (additive; delete this block to remove) ===== -->
+<style id="fx-css">
+#fx,#fx-top{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#fx{z-index:25}#fx-top{z-index:60}
+#fx>*,#fx-top>*{position:absolute;left:0;top:0;width:100%;height:100%}
+#fx-vig{background:radial-gradient(ellipse at 50% 46%,transparent 36%,rgba(120,0,10,.7) 100%);opacity:0}
+#fx-noise{image-rendering:pixelated;opacity:0}
+#fx-bars i{position:absolute;left:-6%;width:112%;opacity:0;background:rgba(255,255,255,.11);box-shadow:-4px 0 0 rgba(255,0,60,.42),4px 0 0 rgba(0,255,230,.34)}
+#fx-sweep{top:-16%;height:16%;opacity:0;background:linear-gradient(transparent,rgba(130,255,170,.22),rgba(255,255,255,.08),transparent)}
+#fx-sweep.go{animation:fxSweep .5s ease-in forwards}
+@keyframes fxSweep{0%{top:-16%;opacity:1}100%{top:104%;opacity:0}}
+#fx-flash{opacity:0;background:#fff}
+#fx-boot{background:#000;display:flex;align-items:flex-end;padding:7vh 6vw;font:500 clamp(10px,1.5vw,14px)/1.8 'IBM Plex Mono',monospace;color:#9ee6a8;letter-spacing:.08em;white-space:pre;transition:opacity .45s}
+#fx-boot.out{opacity:0}#fx-boot b{color:#ff4b4b;font-weight:600}
+#fx-on{display:none}#fx-on.go{display:block}
+#fx-on b{position:absolute;left:0;width:100%;height:50%;background:#000}
+#fx-on b:first-child{top:0;animation:fxTop .7s cubic-bezier(.7,0,.2,1) forwards}
+#fx-on b:nth-child(2){bottom:0;animation:fxBot .7s cubic-bezier(.7,0,.2,1) forwards}
+#fx-on u{position:absolute;left:0;top:50%;width:100%;height:2px;margin-top:-1px;background:#fff;text-decoration:none;box-shadow:0 0 18px 4px rgba(255,255,255,.9);animation:fxLine .7s forwards}
+@keyframes fxTop{0%,22%{transform:none}100%{transform:translateY(-101%)}}
+@keyframes fxBot{0%,22%{transform:none}100%{transform:translateY(101%)}}
+@keyframes fxLine{0%{transform:scaleX(0);opacity:1}20%,70%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+/* screens: bg fades from clear, panel glitch-slams in, children rise in */
+#intro-screen{--b:2.4s}body.fxskip #intro-screen{--b:.2s}
+#intro-screen:not(.hidden),#pause-screen:not(.hidden),#death-screen:not(.hidden),#win-screen:not(.hidden){animation:fxScr .9s backwards}
+@keyframes fxScr{from{background-color:rgba(0,0,0,0)}}
+#intro-screen:not(.hidden)>div,#pause-screen:not(.hidden)>div,#death-screen:not(.hidden)>div,#win-screen:not(.hidden)>div{animation:fxPanel .75s .3s backwards}
+#intro-screen:not(.hidden)>div{animation-delay:2.2s}body.fxskip #intro-screen>div{animation-delay:.1s!important}
+@keyframes fxPanel{0%{opacity:0;transform:scale(.93) skewX(7deg);filter:blur(7px) brightness(3);clip-path:inset(0)}28%{opacity:1;transform:scale(1.015) skewX(-3deg);filter:blur(0) brightness(1.7)}40%{transform:translateX(9px);clip-path:inset(0 0 58% 0)}52%{transform:translateX(-7px);clip-path:inset(46% 0 0 0)}68%{transform:none;clip-path:inset(0);filter:none}100%{opacity:1;transform:none;clip-path:inset(0);filter:none}}
+@keyframes fxRise{from{opacity:0;filter:brightness(3) blur(3px)}}
+@keyframes fxTitle{0%,91%,100%{text-shadow:none;transform:none}92%{text-shadow:-3px 0 #f03,3px 0 #0ff;transform:translateX(3px) skewX(-8deg)}94%{text-shadow:3px 0 #f03,-3px 0 #0ff;transform:translateX(-4px)}96%{text-shadow:none;transform:none}}
+@keyframes fxStamp{0%{transform:scale(3.2) rotate(-8deg);opacity:0;filter:blur(8px)}55%{transform:scale(.94) rotate(-2deg);opacity:1;filter:none}72%{transform:scale(1.05) rotate(-1deg)}100%{transform:none}}
+#intro-screen h1{animation:fxTitle 5.5s 2.8s infinite}
+#death-screen h2{animation:fxStamp .55s .55s backwards,fxTitle 5.5s 1.8s infinite}
+#win-screen h2{animation:fxStamp .6s .9s backwards}
+#intro-screen::after{content:'';position:absolute;left:0;right:0;top:-20%;height:18%;background:linear-gradient(transparent,rgba(255,255,255,.05),transparent);animation:fxRoll 6s linear infinite;pointer-events:none}
+@keyframes fxRoll{to{top:110%}}
+#btn-play{position:relative}
+#btn-play::after{content:'';position:absolute;left:0;top:0;right:0;bottom:0;border-radius:inherit;border:1px solid rgba(255,90,90,.9);animation:fxRing 2s ease-out infinite;pointer-events:none}
+@keyframes fxRing{0%{transform:scale(1);opacity:.85}100%{transform:scale(1.1,1.7);opacity:0}}
+/* HUD */
+#hud:not(.hidden)>*{animation:fxHud .5s calc(.35s + var(--n,0)*.07s) backwards}
+@keyframes fxHud{from{opacity:0;filter:brightness(4) blur(2px)}}
+#hud.fxg{filter:drop-shadow(-2px 0 rgba(255,0,60,.75)) drop-shadow(2px 0 rgba(0,255,230,.6))}
+#interact-prompt{position:relative}
+#interact-prompt:not(.hidden){animation:fxIn .22s backwards}
+#interact-prompt:not(.hidden)::after{content:'';position:absolute;left:-3px;top:-3px;right:-3px;bottom:-3px;border:1px solid rgba(255,255,255,.85);animation:fxLock .38s backwards}
+@keyframes fxIn{from{opacity:0;transform:scale(.8)}}
+@keyframes fxLock{from{left:-22px;top:-12px;right:-22px;bottom:-12px;opacity:0}}
+.fxt{animation:fxToast .6s backwards}
+@keyframes fxToast{0%{opacity:0;transform:translateY(-10px) scaleX(.55);filter:brightness(3)}30%{opacity:1;transform:none;filter:none}38%{box-shadow:-4px 0 #f03,4px 0 #0ff}48%{box-shadow:none;transform:translateX(3px)}56%{transform:none}}
+.fxo{animation:fxObj 1.2s}
+@keyframes fxObj{0%,40%,80%{filter:brightness(3) drop-shadow(0 0 8px #6cf)}20%,60%,100%{filter:none}}
+.fxh{animation:fxHeart .9s;transform-origin:100% 50%}
+@keyframes fxHeart{0%{transform:scale(2.4);filter:drop-shadow(0 0 14px #f00) brightness(2.5)}20%{transform:translateX(-6px) scale(1.5)}35%{transform:translateX(6px) scale(1.4)}100%{transform:none;filter:none}}
+/* death: CRT collapse */
+#webgl-canvas.fxoff{animation:fxOff .7s cubic-bezier(.6,0,.9,.4) forwards}
+@keyframes fxOff{0%{transform:scale(1.01);filter:none;opacity:1}55%{transform:scale(1.01,.012);filter:brightness(6) saturate(0);opacity:1}85%{transform:scale(.02,.012);filter:brightness(8);opacity:1}100%{transform:scale(0);opacity:0}}
+@media (prefers-reduced-motion:reduce){#fx *,#fx-top *,#btn-play::after,#hud>*,#interact-prompt,#interact-prompt::after,.fxt,.fxo,.fxh,#intro-screen::after{animation:none!important}}
+</style>
+<script>
+(function(){
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,R=Math.random,$=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const wrap=document.createElement('div');
+wrap.innerHTML='<div id="fx"><div id="fx-vig"></div><canvas id="fx-noise" width="160" height="90"></canvas><div id="fx-bars"><i></i><i></i><i></i></div><div id="fx-sweep"></div></div><div id="fx-top"><div id="fx-flash"></div><div id="fx-on"><b></b><b></b><u></u></div><div id="fx-boot"><div id="fx-boot-t"></div></div></div>';
+document.body.append(...wrap.children);
+function restart(el,c){if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);}
+function scramble(el,txt,ms){const G='█▓▒░#%@$&/<>',n=txt.length,t0=performance.now(),id=el._s=(el._s||0)+1;
+ (function f(){if(el._s!==id)return;const p=Math.min(1,(performance.now()-t0)/ms);let o='';
+  for(let i=0;i<n;i++)o+=(txt[i]===' '||i<p*n*1.2-2)?txt[i]:G[(R()*G.length)|0];
+  el.textContent=p<1?o:txt;if(p<1)requestAnimationFrame(f);})();}
+/* boot sequence: bodycam firmware readout before the title card */
+(function(){const el=$('fx-boot'),t=$('fx-boot-t');
+ const skip=()=>document.body.classList.add('fxskip');
+ if(RM){el.remove();skip();return;}
+ const L=['AXON BODY 4  //  FW 4.2.1','TAPE 04  —  ST. JUDE SUB-LEVEL','MOUNTING EVIDENCE.COM ........ OK','FILE INTEGRITY ........ <b>3 SEGMENTS CORRUPT</b>','SALVAGING ........ <b>REC ●</b>'];
+ let i=0,done=false;
+ const end=e=>{if(done)return;done=true;if(e)skip();el.classList.add('out');setTimeout(()=>el.remove(),500);};
+ (function nx(){if(done)return;if(i<L.length){t.innerHTML+=(i?'\n':'')+L[i++];setTimeout(nx,280+R()*130);}else setTimeout(()=>end(),480);})();
+ addEventListener('pointerdown',end,{once:true,capture:true});addEventListener('keydown',end,{once:true,capture:true});})();
+function hook(o,n,f){const orig=o&&o[n];if(typeof orig!=='function')return;
+ o[n]=function(){const r=orig.apply(this,arguments);try{f.apply(null,arguments);}catch(e){}return r;};}
+function init(g){
+ const cv=$('webgl-canvas'),vig=$('fx-vig'),nz=$('fx-noise'),nctx=nz.getContext('2d'),fl=$('fx-flash'),on=$('fx-on'),sw=$('fx-sweep'),hud=$('hud'),bars=[...document.querySelectorAll('#fx-bars i')];
+ const im=nctx.createImageData(160,90),A=g.audio;
+ let fear=0,beat=0,imp=0,burst=0,nT=0,lastB=0,last=performance.now(),lastMsg='',lastMsgT=0;
+ if(hud)[...hud.children].forEach((c,i)=>c.style.setProperty('--n',i));
+ ['intro-screen','pause-screen','death-screen','win-screen'].forEach((id,k)=>{const p=$(id),panel=p&&p.firstElementChild;if(!panel)return;
+  [...panel.children].filter(c=>!/^H[12]$/.test(c.tagName)).forEach((c,i)=>{c.style.animation='fxRise .5s calc(var(--b,.55s) + '+(i*.08).toFixed(2)+'s) backwards';});
+  if(id!=='intro-screen')p.style.setProperty('--b','.55s');});
+ function flash(a,c,ms){if(RM)a*=.35;fl.style.transition='none';fl.style.background=c||'#fff';fl.style.opacity=a;void fl.offsetWidth;fl.style.transition='opacity '+(ms||300)+'ms ease-out';fl.style.opacity=0;}
+ const kick=v=>{if(!RM)imp=Math.max(imp,v);},surge=v=>{if(!RM)burst=Math.max(burst,v);};
+ const att=a=>{const p=g.player.pos;return(typeof a[0]==='number'&&typeof a[2]==='number')?clamp(1-Math.hypot(a[0]-p.x,a[2]-p.z)/20,.1,1):1;};
+ function tear(){const b=bars[(R()*bars.length)|0];b.style.transition='none';b.style.top=(R()*100)+'%';b.style.height=(2+R()*20)+'px';
+  b.style.transform='translateX('+((R()-.5)*90)+'px)';b.style.opacity=.55+R()*.45;if(hud)hud.classList.add('fxg');
+  setTimeout(()=>{b.style.transition='opacity .16s';b.style.opacity=0;if(hud)hud.classList.remove('fxg');},50+R()*110);}
+ /* audio-reactive: every sound the game plays drives a matching visual */
+ hook(A,'playHeartbeat',()=>{beat=1;});
+ hook(A,'playSightingStinger',()=>{kick(1);surge(1.4);flash(.4,'#fff',260);});
+ hook(A,'playMonsterVocal',()=>{const k=clamp(fear+.2,.2,1);kick(.8*k);surge(k);});
+ hook(A,'playBreakerThrow',function(){const k=att(arguments);kick(.6*k);flash(.5*k,'#a8d8ff',420);});
+ hook(A,'playMetalBang',function(){kick(.5*att(arguments));});
+ hook(A,'playTubeBlowout',function(){const k=att(arguments);flash(.6*k,'#ffe8b0',350);kick(.3*k);});
+ hook(A,'playFatalJumpscare',()=>{kick(1.7);surge(3);flash(1,'#fff',160);setTimeout(()=>flash(.6,'#c00018',900),160);});
+ /* game events */
+ hook(g,'showToast',m=>{m=String(m);const now=performance.now();if(m===lastMsg&&now-lastMsgT<1500)return;lastMsg=m;lastMsgT=now;
+  const el=g.ui.toast;restart(el,'fxt');scramble(el,m,480);});
+ hook(g,'startGame',()=>{cv.classList.remove('fxoff');if(!RM){restart(on,'go');setTimeout(()=>on.classList.remove('go'),900);}});
+ hook(g,'loseLife',()=>{kick(1.2);surge(1.5);flash(.85,'#b8001a',800);restart($('hud-lives'),'fxh');});
+ hook(g,'triggerVictory',()=>{flash(1,'#fff4d6',2400);});
+ const tf=g.toggleFlashlight;
+ g.toggleFlashlight=function(){const was=g.player.flashlightOn,r=tf.apply(this,arguments);
+  try{if(g.player.flashlightOn!==was){g.player.flashlightOn?flash(.3,'#fff2cf',150):flash(.55,'#000',220);}}catch(e){}return r;};
+ hook(g,'toggleNightVision',()=>{restart(sw,'go');flash(g.player.nightVision?.28:.2,g.player.nightVision?'#7dff9a':'#fff',260);});
+ function watch(id,fn){const el=$(id);if(!el)return;let was=el.classList.contains('hidden');
+  new MutationObserver(()=>{const h=el.classList.contains('hidden');if(was&&!h){try{fn();}catch(e){}}was=h;}).observe(el,{attributes:true,attributeFilter:['class']});}
+ const decode=(ids,d)=>ids.forEach((id,i)=>{const e=$(id);if(!e)return;const t=e.textContent;e.style.visibility='hidden';
+  setTimeout(()=>{e.style.visibility='';scramble(e,t,900+i*250);},d+i*120);});
+ watch('death-screen',()=>{if(!RM)cv.classList.add('fxoff');decode(['death-cause','death-time','death-breakers'],750);});
+ watch('win-screen',()=>{flash(.9,'#fff6dc',2200);decode(['win-time'],1000);});
+ function loop(now){
+  requestAnimationFrame(loop);
+  const dt=clamp((now-last)/1000,.001,.05);last=now;
+  const st=g.state,play=st==='PLAYING'||st==='DEATH_SEQ',perf=g.quality==='PERFORMANCE',P=g.player;
+  let tg=0;
+  if(play){const m=g.monster.pos,p=P.pos,n=clamp((18-Math.hypot(m.x-p.x,m.z-p.z))/15,0,1);tg=Math.max(n*n,(P.panic||0)*.85);}
+  if(st==='DEATH_SEQ')tg=1;
+  fear+=(tg-fear)*Math.min(1,dt*(tg>fear?2.6:.7));
+  beat*=Math.exp(-dt*7);imp*=Math.exp(-dt*5.5);burst=Math.max(0,burst-dt);
+  const breath=P.holdingBreath?.2+.08*Math.sin(now/260):0;
+  vig.style.opacity=play?clamp(.08+fear*.6+beat*.3*(.35+fear)+breath,0,1).toFixed(3):0;
+  const sh=RM?0:imp*11+fear*fear*2.4+(burst>0?3:0);
+  cv.style.transform=play?'translate3d('+((R()-.5)*sh).toFixed(2)+'px,'+((R()-.5)*sh).toFixed(2)+'px,0) scale('+(1.004+Math.min(.04,sh*.003+(RM?0:beat*.008*(.3+fear)))).toFixed(4)+')':'';
+  nT+=dt;if(play&&nT>(perf?.13:.055)){nT=0;const d=im.data;for(let i=0;i<d.length;i+=4){d[i]=d[i+1]=d[i+2]=(R()*R()*255)|0;d[i+3]=255;}nctx.putImageData(im,0,0);}
+  nz.style.opacity=play?(.04+fear*.2+(burst>0?.1:0)).toFixed(3):0;
+  if(play&&!RM&&R()<dt*(fear*fear*6+(burst>0?30:0)+(perf?0:.08)))tear();
+  const nb=P.breakersDone|0;
+  if(nb>lastB&&play){flash(.55,'#bfe4ff',520);kick(.5);restart(sw,'go');restart($('hud-objective'),'fxo');}
+  lastB=nb;
+ }
+ requestAnimationFrame(loop);
+}
+(function wait(){const g=window.__axonTapeGame;if(g&&g.audio&&g.ui&&g.player&&g.monster){try{init(g);}catch(e){console.warn('FX layer failed',e);}}else setTimeout(wait,120);})();
+})();
+</script>
+<!-- ===== /FX LAYER ===== -->
+
 </body>
 </html>
